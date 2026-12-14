@@ -2,7 +2,7 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
 <meta name="theme-color" content="#17181c" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -31,7 +31,8 @@
   }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{-webkit-text-size-adjust:100%;background:var(--bg)}
+html{-webkit-text-size-adjust:100%;background:var(--bg);touch-action:manipulation}
+body,button,a,summary,textarea{touch-action:manipulation}
 body{
   margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--text);
   font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
@@ -132,7 +133,7 @@ nav.tabs svg{width:1.375rem;height:1.375rem}
 .score-grid .v{font-size:1.375rem;font-weight:800}
 .score-grid .v.low{color:var(--red)}
 textarea{width:100%;min-height:6rem;border:1px solid var(--border);border-radius:.75rem;background:var(--surface);
-  color:var(--text);font:inherit;font-size:.8125rem;padding:.75rem}
+  color:var(--text);font:inherit;font-size:1rem;padding:.75rem}
 details.wrong-item{border:1px solid var(--border);border-radius:var(--radius);background:var(--surface);padding:1rem}
 details.wrong-item summary{cursor:pointer;font-weight:700;line-height:1.5;list-style:none}
 details.wrong-item summary::-webkit-details-marker{display:none}
@@ -360,6 +361,7 @@ function renderToday(){
     + '<div class="chips"><span class="chip">'+esc(applyChip)+'</span>'
     + '<span class="chip">합격 기준 과목당 40점 · 평균 60점</span></div>'
     + "</div></section>"
+    + mockResumeHtml()
     + '<section class="card">'
     + '<p class="small bold dim">'+esc(phase.label)+" 오늘 미션</p>"
     + '<h2 style="font-size:1.5rem;font-weight:800;margin-top:.25rem">'+esc(phase.title)+"</h2>"
@@ -417,14 +419,19 @@ function renderSolve(){
     + '<button class="btn" data-act="start-session"'+(pool.length?"":" disabled")+">"
     + Math.min(selCount,pool.length)+"문항 시작</button>"
     + "</section>"
+    + mockResumeHtml()
     + '<section class="card"><h2 style="font-size:1.25rem;font-weight:800">실전 모의고사</h2>'
     + '<p class="small dim" style="margin:.25rem 0 1rem">연도별 CBT 100문항(과목당 20)을 150분 타이머로. '
+    + "풀다가 나가도 답안·현재 문제·남은 시간이 저장돼 이어서 풀 수 있고, "
     + "끝나면 과목별 점수와 합격 여부를 바로 확인해요.</p>"
     + '<div class="years">'
     + years.map(function(y){
         var done = state.mocks.filter(function(m){return m.year===y;}).pop();
+        var inProgress = mockProgress && mockProgress.year===y;
         return '<button data-act="mock" data-year="'+y+'">'+y+"년"
-          + '<span class="sub">'+(done ? "평균 "+done.avg+"점 · "+(done.pass?"합격":"불합격") : "100문항 · 150분")
+          + '<span class="sub">'+(inProgress
+              ? "풀던 중 · "+Object.keys(mockProgress.answers).length+"/100 답함 · 이어풀기"
+              : done ? "평균 "+done.avg+"점 · "+(done.pass?"합격":"불합격") : "100문항 · 150분")
           + "</span></button>";
       }).join("")
     + "</div></section></div>";
@@ -659,19 +666,93 @@ function renderMemorize(){
 }
 
 /* ---------- 모의고사 ---------- */
+/* 풀던 모의고사는 따로 저장해 나갔다 와도 이어서 풀 수 있게 한다.
+   남은 시간은 저장 시점 기준으로 멈춰 있다가 돌아오면 그만큼 이어진다. */
+var MOCK_KEY = KEY + "-mock-progress";
+var mockProgress = loadMockProgress();
+function loadMockProgress(){
+  try{
+    var raw = localStorage.getItem(MOCK_KEY);
+    if(!raw) return null;
+    var p = JSON.parse(raw);
+    if(!p || !BANK.cbt[p.year] || !Array.isArray(p.qids) || !p.qids.length) return null;
+    var items = p.qids.map(function(id){ return ITEM_BY_ID[id]; });
+    if(items.some(function(it){ return !it || it.kind!=="mock"; })) return null;
+    var answers = {};
+    if(p.answers && typeof p.answers==="object"){
+      Object.keys(p.answers).forEach(function(k){
+        var i = Number(k), v = Number(p.answers[k]);
+        if(i>=0 && i<items.length && v>=0 && v<items[i].options.length) answers[i]=v;
+      });
+    }
+    var idx = Math.min(items.length-1, Math.max(0, Number(p.idx)||0));
+    var remainingMs = Number(p.remainingMs);
+    if(!(remainingMs>0)) return null;
+    return { year:String(p.year), qids:p.qids.slice(), answers:answers, idx:idx,
+             remainingMs:remainingMs, autoResume:p.autoResume!==false };
+  }catch(e){ return null; }
+}
+function saveMockProgress(autoResume){
+  if(!mock || mock.submitted) return;
+  var remainingMs = mock.frozenRemaining!=null
+    ? mock.frozenRemaining : Math.max(0, mock.endsAt - Date.now());
+  mockProgress = { year:String(mock.year),
+    qids:mock.items.map(function(it){ return it.qid; }),
+    answers:Object.assign({}, mock.answers), idx:mock.idx,
+    remainingMs:remainingMs, autoResume:autoResume!==false };
+  try{ localStorage.setItem(MOCK_KEY, JSON.stringify(mockProgress)); }catch(e){}
+}
+function clearMockProgress(){
+  mockProgress = null;
+  try{ localStorage.removeItem(MOCK_KEY); }catch(e){}
+}
+function mockResumeHtml(){
+  if(!mockProgress) return "";
+  var answered = Object.keys(mockProgress.answers).length;
+  return '<section class="card" style="border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)">'
+    + '<p class="bold">풀던 '+mockProgress.year+"년 모의고사가 있어요</p>"
+    + '<p class="small dim" style="margin-top:.25rem">'+answered+" / "+mockProgress.qids.length
+    + "문항 답함 · "+(mockProgress.idx+1)+"번 문제에서 멈췄어요 · 남은 시간 "
+    + fmtClock(mockProgress.remainingMs)+"</p>"
+    + '<button class="btn" style="margin-top:.875rem" data-act="mock-resume">이어서 풀기</button>'
+    + '<button class="btn sub" style="margin-top:.625rem" data-act="mock-discard">버리고 새로 시작하기</button>'
+    + "</section>";
+}
+function startMockTimer(){
+  if(mock.timer) clearInterval(mock.timer);
+  var tick = 0;
+  mock.timer = setInterval(function(){
+    if(!mock || mock.submitted || document.hidden) return;
+    var left = Math.max(0, mock.endsAt - Date.now());
+    var el = document.getElementById("mock-timer");
+    if(el){
+      el.textContent = fmtClock(left);
+      el.style.color = left < 10*60*1000 ? "var(--red)" : "";
+    }
+    if(left<=0){ submitMock(); return; }
+    if(++tick % 10 === 0) saveMockProgress(true);
+  }, 500);
+}
 function startMock(year){
   var items = (BANK.cbt[year]||[]).map(function(x){ return mcItem(x,"mock"); });
   if(!items.length){ toast("문제를 불러오지 못했어요"); return; }
-  mock = { year:year, items:items, answers:{}, idx:0,
-           endsAt: Date.now()+150*60*1000, timer:null, submitted:false, scores:null };
-  mock.timer = setInterval(function(){
-    var el = document.getElementById("mock-timer");
-    if(!el || !mock || mock.submitted) return;
-    var left = Math.max(0, mock.endsAt - Date.now());
-    el.textContent = fmtClock(left);
-    el.style.color = left < 10*60*1000 ? "var(--red)" : "";
-    if(left<=0) submitMock();
-  }, 500);
+  clearMockProgress();
+  mock = { year:String(year), items:items, answers:{}, idx:0,
+           endsAt: Date.now()+150*60*1000, timer:null, submitted:false, scores:null,
+           frozenRemaining:null };
+  startMockTimer();
+  saveMockProgress(true);
+  render(); scrollTop();
+}
+function resumeMock(){
+  var p = mockProgress;
+  if(!p) return;
+  var items = p.qids.map(function(id){ return ITEM_BY_ID[id]; });
+  mock = { year:p.year, items:items, answers:Object.assign({}, p.answers), idx:p.idx,
+           endsAt: Date.now()+p.remainingMs, timer:null, submitted:false, scores:null,
+           frozenRemaining:null };
+  startMockTimer();
+  saveMockProgress(true);
   render(); scrollTop();
 }
 function fmtClock(ms){
@@ -683,6 +764,7 @@ function submitMock(){
   if(!mock || mock.submitted) return;
   mock.submitted = true;
   clearInterval(mock.timer);
+  clearMockProgress();
   var scores = [0,0,0,0,0];
   mock.items.forEach(function(it,i){
     var correct = mock.answers[i] === it.answer;
@@ -805,15 +887,26 @@ document.addEventListener("click", function(ev){
     startSession("틀린 문제 다시", shuffle(wrongItems));
   }
   else if(act==="exit-session"){ session = null; render(); scrollTop(); }
-  else if(act==="mock"){ startMock(btn.getAttribute("data-year")); }
+  else if(act==="mock"){
+    var mockYear = btn.getAttribute("data-year");
+    if(mockProgress && mockProgress.year===String(mockYear)) resumeMock();
+    else startMock(mockYear);
+  }
+  else if(act==="mock-resume"){ resumeMock(); }
+  else if(act==="mock-discard"){
+    clearMockProgress(); render();
+    toast("풀던 모의고사를 버렸어요. 연도를 골라 새로 시작하세요");
+  }
   else if(act==="mock-pick"){
+    if(!mock || mock.submitted) return;
     mock.answers[mock.idx] = Number(v);
-    if(mock.idx < 99) mock.idx++;
+    if(mock.idx < mock.items.length-1) mock.idx++;
+    saveMockProgress(true);
     render();
   }
-  else if(act==="mock-prev"){ if(mock.idx>0){ mock.idx--; render(); scrollTop(); } }
-  else if(act==="mock-next"){ if(mock.idx<99){ mock.idx++; render(); scrollTop(); } }
-  else if(act==="mock-go"){ mock.idx = Number(v); render(); scrollTop(); }
+  else if(act==="mock-prev"){ if(mock.idx>0){ mock.idx--; saveMockProgress(true); render(); scrollTop(); } }
+  else if(act==="mock-next"){ if(mock.idx<mock.items.length-1){ mock.idx++; saveMockProgress(true); render(); scrollTop(); } }
+  else if(act==="mock-go"){ mock.idx = Number(v); saveMockProgress(true); render(); scrollTop(); }
   else if(act==="mock-submit"){ submitMock(); }
   else if(act==="mock-retry-wrong"){
     var wi = mock.items.filter(function(it,i){ return mock.answers[i]!==it.answer; });
@@ -822,6 +915,11 @@ document.addEventListener("click", function(ev){
   }
   else if(act==="mock-exit"){
     if(mock && mock.timer) clearInterval(mock.timer);
+    if(mock && !mock.submitted){
+      /* 나가도 풀던 상태는 남겨 두고, 풀이 탭에서 이어풀 수 있게 한다 */
+      saveMockProgress(false);
+      tab = "solve";
+    }
     mock = null; render(); scrollTop();
   }
   else if(act==="mem-mode"){ memMode = v; render(); scrollTop(); }
@@ -865,12 +963,39 @@ document.addEventListener("click", function(ev){
   else if(act==="reset"){ confirmReset = true; render(); }
   else if(act==="reset-yes"){
     state = { att:{}, days:{}, mocks:[], known:{} };
-    save(); confirmReset = false; render();
+    save(); clearMockProgress(); confirmReset = false; render();
     toast("기록을 초기화했어요");
   }
 });
 
+/* 아이폰 사파리에서 핀치 확대 방지 (viewport 설정을 무시하는 경우 대비) */
+["gesturestart","gesturechange"].forEach(function(type){
+  document.addEventListener(type, function(ev){ ev.preventDefault(); }, { passive:false });
+});
+/* 앱을 벗어날 때 풀던 모의고사를 저장하고, 타이머는 그동안 멈춘다 */
+document.addEventListener("visibilitychange", function(){
+  if(!mock || mock.submitted) return;
+  if(document.hidden){
+    mock.frozenRemaining = Math.max(0, mock.endsAt - Date.now());
+    saveMockProgress(true);
+  }else if(mock.frozenRemaining!=null){
+    mock.endsAt = Date.now() + mock.frozenRemaining;
+    mock.frozenRemaining = null;
+    saveMockProgress(true);
+    render();
+  }
+});
+window.addEventListener("pagehide", function(){
+  if(mock && !mock.submitted) saveMockProgress(true);
+});
+
 render();
+/* 풀던 모의고사가 있으면 그 문제로 바로 돌아간다.
+   '나가기'로 일부러 나온 경우는 오늘/풀이 탭의 이어풀기 버튼으로 돌아간다. */
+if(mockProgress && mockProgress.autoResume){
+  resumeMock();
+  toast("풀던 "+mock.year+"년 모의고사 "+(mock.idx+1)+"번 문제로 돌아왔어요");
+}
 
 </script>
 </body>
