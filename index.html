@@ -79,9 +79,13 @@ h1,h2,h3,p{margin:0}
 .pick{display:flex;flex-wrap:wrap;gap:.5rem}
 .pick button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:.5rem .875rem;font-size:.875rem;font-weight:700}
 .pick button.on{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
-.years{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:.5rem}
-.years button{border:1px solid var(--border);background:var(--surface);border-radius:.75rem;padding:.75rem .5rem;font-weight:800}
-.years button .sub{display:block;font-size:.75rem;font-weight:600;color:var(--dim);margin-top:.125rem}
+.years{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:.5rem;align-items:stretch}
+.years.mock-pair{grid-template-columns:1fr 1fr}
+.years button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;height:100%;min-height:4.75rem;
+  border:1px solid var(--border);background:var(--surface);border-radius:.75rem;padding:.875rem .5rem;font-weight:800;text-align:center}
+.years button .mock-title{display:block;white-space:nowrap;word-break:keep-all;letter-spacing:-.01em;line-height:1.35;
+  font-size:clamp(.8125rem,4.4vw,1rem)}
+.years button .sub{display:block;font-size:.75rem;font-weight:600;color:var(--dim);margin-top:.25rem;line-height:1.4;word-break:keep-all}
 .opt{display:flex;gap:.75rem;align-items:flex-start;width:100%;text-align:left;border:1px solid var(--border);
   background:var(--surface);border-radius:.75rem;padding:.875rem 1rem;font-size:1rem;line-height:1.45}
 .opt .no{flex-shrink:0;width:1.625rem;height:1.625rem;border-radius:50%;background:var(--surface2);
@@ -490,7 +494,7 @@ function renderSolve(){
   function mockBtn(id,label){
     var done = state.mocks.filter(function(m){return m.year===id;}).pop();
     var inProgress = mockProgress && mockProgress.year===id;
-    return '<button data-act="mock" data-year="'+id+'">'+label
+    return '<button data-act="mock" data-year="'+id+'"><span class="mock-title">'+label+"</span>"
       + '<span class="sub">'+(inProgress
           ? "풀던 중 · "+Object.keys(mockProgress.answers).length+"/100 답함 · 이어풀기"
           : done ? "평균 "+done.avg+"점 · "+(done.pass?"합격":"불합격") : "100문항 · 150분")
@@ -532,7 +536,7 @@ function renderSolve(){
     + "끝나면 과목별 점수와 합격 여부를 바로 확인해요.</p>"
     + '<p class="bold" style="margin-bottom:.5rem">자체 제작 실전 모의</p>'
     + '<p class="small dim" style="margin-bottom:.625rem">기출 유형을 반영해 새로 만든 문제예요.</p>'
-    + '<div class="years">'
+    + '<div class="years mock-pair">'
     + mockBtn("practice-1","실전 모의 1회")
     + mockBtn("practice-2","실전 모의 2회")
     + "</div>"
