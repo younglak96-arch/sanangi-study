@@ -175,6 +175,12 @@ details.wrong-item summary::-webkit-details-marker{display:none}
 .dg .ln{stroke:var(--dim);stroke-width:1.5;fill:none}
 .nums{display:flex;flex-wrap:wrap;gap:.375rem;margin-top:.75rem}
 .nums span{border:1px solid var(--border);background:var(--bg);border-radius:999px;padding:.25rem .625rem;font-size:.75rem;font-weight:800}
+.prac-answer{white-space:pre-line;line-height:1.65}
+.seg.prac-cats button{font-size:.8125rem;padding:.5rem .125rem;white-space:nowrap}
+.prac-my{white-space:pre-line;line-height:1.6}
+.sched{display:flex;flex-direction:column;gap:.375rem;margin-top:.75rem}
+.sched li{display:flex;justify-content:space-between;gap:1rem;list-style:none}
+ul.sched{margin:.75rem 0 0;padding:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -257,7 +263,7 @@ function mockRaw(id){ return PRACTICE_MOCKS[id] || BANK.cbt[id] || null; }
 
 /* ---------- 기록 (이 기기 브라우저에 저장) ---------- */
 var KEY = "sanangi-safari-v1";
-var state = { att:{}, days:{}, mocks:[], known:{}, bookmarks:{}, srs:{}, cloze:{} };
+var state = { att:{}, days:{}, mocks:[], known:{}, bookmarks:{}, srs:{}, cloze:{}, practical:{ att:{}, srs:{} } };
 try{
   var raw = localStorage.getItem(KEY);
   if(raw){ var parsed = JSON.parse(raw); if(parsed && parsed.att) state = parsed; }
@@ -267,6 +273,9 @@ try{
   if(!state[k] || typeof state[k]!=="object") state[k] = {};
 });
 if(!Array.isArray(state.mocks)) state.mocks = [];
+if(!state.practical || typeof state.practical!=="object") state.practical = { att:{}, srs:{} };
+if(!state.practical.att || typeof state.practical.att!=="object") state.practical.att = {};
+if(!state.practical.srs || typeof state.practical.srs!=="object") state.practical.srs = {};
 function save(){
   try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
 }
@@ -395,6 +404,10 @@ var memMode = "cards", memSubject = 0, cardIdx = 0, cardFlipped = false, cardOrd
 var confirmReset = false, showImport = false;
 var wrongView = "wrong";
 var clozeIdx = 0, clozeOrder = null, clozeRevealed = {}, clozeAll = false;
+var solveView = "written";   /* written: 필기 문제, practical: 실기 연습 */
+var pracMode = "write", pracCat = "all", pracOrder = null, pracIdx = 0;
+var pracRevealed = false, pracInput = "", pracReviewOnly = false, pracDone = false;
+var pracSession = { n:0, c:0 };
 
 var ICONS = {
   today:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>',
@@ -480,6 +493,7 @@ function renderToday(){
         : '<button class="btn" style="margin-top:1rem" data-act="mission">오늘 미션 '+missionCount+"문항 시작</button>")
     + '<button class="btn sub" style="margin-top:.625rem" data-act="tab" data-tab="wrong">오답노트 '
     + wrongIds().length+"문항 복습</button>"
+    + '<button class="btn sub" style="margin-top:.625rem" data-act="go-practical">실기 연습 · 필답형·작업형 주관식</button>'
     + "</section>"
     + reviewCardHtml()
     + "<section><h3 style=\"font-size:1.125rem;font-weight:800;margin-bottom:.625rem\">8주 계획</h3>"
@@ -497,6 +511,7 @@ function poolFor(subject, kind){
   });
 }
 function renderSolve(){
+  if(solveView==="practical"){ renderPractical(); return; }
   var pool = poolFor(selSubject, selKind);
   var years = Object.keys(BANK.cbt).sort().reverse();
   function mockBtn(id,label){
@@ -509,6 +524,7 @@ function renderSolve(){
       + "</span></button>";
   }
   view.innerHTML = '<div class="stack">'
+    + solveSegHtml()
     + '<section class="card"><h2 style="font-size:1.25rem;font-weight:800">과목별 문제 풀이</h2>'
     + '<p class="small dim" style="margin:.25rem 0 1rem">틀린 문제와 안 푼 문제를 먼저 골라서 내요. 답을 고르면 바로 해설이 나옵니다.</p>'
     + '<div class="pick" style="margin-bottom:.75rem">'
@@ -1278,8 +1294,8 @@ var DIAGRAMS = [
     + '<text class="t" x="250" y="152">무릎 · 0.6m 이내</text>'
     + '<text class="ts" x="202" y="186" text-anchor="middle">급정지 조작부</text></svg>' },
 { s:3, title:"연삭기(그라인더) 방호",
-  desc:"숫돌이 깨져 튀는 것과 손이 닿는 것을 덮개로 막아요. 워크레스트와 조정편의 간격은 둘 다 3mm 이하로 유지해야 합니다.",
-  nums:["워크레스트 간격 3mm 이하","조정편 간격 3mm 이하","덮개 노출각도 125° 이하","숫돌 교체 후 3분 이상 시운전"],
+  desc:"숫돌이 깨져 튀는 것과 손이 닿는 것을 덮개로 막아요. 워크레스트 간격은 3mm 이하, 조정편 간격은 6mm 이하로 유지해야 합니다.",
+  nums:["워크레스트 간격 3mm 이하","조정편 간격 6mm 이하","덮개 노출각도 125° 이하","숫돌 교체 후 3분 이상 시운전"],
   svg:'<svg class="dg" viewBox="0 0 360 195" role="img" aria-label="연삭기 숫돌 덮개와 간격 그림">'
     + '<circle cx="150" cy="92" r="58" fill="var(--surface)" stroke="var(--dim)" stroke-width="3"/>'
     + '<circle cx="150" cy="92" r="14" fill="var(--dim)"/>'
@@ -1293,7 +1309,7 @@ var DIAGRAMS = [
     + '<path d="M206 138 l16 14 M222 138 l-16 14" stroke="#e8912d" stroke-width="3" stroke-linecap="round"/>'
     + '<rect x="52" y="150" width="70" height="12" rx="3" fill="var(--dim)"/>'
     + '<text class="t" x="14" y="140">조정편</text>'
-    + '<text class="ts" x="14" y="182">간격 3mm 이하</text>'
+    + '<text class="ts" x="14" y="182">간격 6mm 이하</text>'
     + '<text class="ts" x="292" y="168" text-anchor="middle">노출각도</text>'
     + '<text class="tb" x="292" y="186" text-anchor="middle">125° 이하</text></svg>' },
 { s:3, title:"지게차 안전",
@@ -1571,6 +1587,415 @@ function renderDiagrams(head){
           + '<p class="small" style="margin-top:.625rem;line-height:1.6">'+esc(d.desc)+"</p></article>";
       }).join("")
     + "</div>";
+}
+
+
+/* ---------- 실기 연습: 필답형·작업형 (자체 제작 주관식) ---------- */
+function solveSegHtml(){
+  return '<div class="seg">'
+    + '<button data-act="solve-view" data-v="written" class="'+(solveView==="written"?"on":"")+'">필기 문제</button>'
+    + '<button data-act="solve-view" data-v="practical" class="'+(solveView==="practical"?"on":"")+'">실기 연습</button>'
+    + "</div>";
+}
+/* [id, 과목, 분류, 문제, 모범답안, 채점 포인트] */
+var PRAC_WRITE = [
+["pa01",1,"term","아차사고(near miss)란 무엇인지 한 문장으로 쓰고, 왜 관리해야 하는지 쓰시오.",
+ "사고로 이어질 뻔했지만 인적·물적 피해가 발생하지 않은 사건이다.\n큰 재해 뒤에는 다수의 아차사고가 숨어 있어(하인리히 1:29:300), 이를 줄이면 중대재해를 예방할 수 있다.",
+ "피해 없음 · 재해의 전조 · 작은 사고부터 제거"],
+["pa02",1,"term","불안전한 행동과 불안전한 상태의 차이를 예를 들어 쓰시오.",
+ "불안전한 행동: 근로자가 안전수칙을 지키지 않는 행위 (예: 방호장치 임의 해체, 보호구 미착용)\n불안전한 상태: 설비·환경 자체의 위험 (예: 방호덮개 없음, 정리정돈 불량, 조명 부족)",
+ "사람의 행위 vs 설비·환경의 상태"],
+["pa03",1,"term","도수율과 강도율이 각각 무엇을 나타내는 지표인지 쓰시오.",
+ "도수율: 근로시간 100만 시간당 재해 발생 건수 (얼마나 자주 일어나는가)\n강도율: 근로시간 1,000시간당 근로손실일수 (얼마나 크게 다쳤는가)",
+ "100만·건수(빈도) / 1,000·손실일수(크기)"],
+["pa04",2,"term","위험성평가란 무엇인지 쓰고, 위험성을 결정하는 핵심 2요소를 쓰시오.",
+ "유해·위험요인을 파악해 부상·질병의 발생 가능성과 중대성을 추정·결정하고, 감소대책을 수립·실행하는 과정이다.\n핵심 2요소: 가능성(빈도) × 중대성(강도)",
+ "파악-추정-결정-대책 · 가능성 × 중대성"],
+["pa05",2,"term","페일세이프(fail-safe)와 풀프루프(fool-proof)의 차이를 쓰시오.",
+ "페일세이프: 고장이 나도 안전한 상태로 멈추도록 설계하는 것\n풀프루프: 사람이 실수해도 사고로 이어지지 않도록 설계하는 것 (예: 양수조작식 방호장치)",
+ "고장 시 안전 / 실수해도 안전"],
+["pa06",3,"term","기계의 위험점 종류 3가지를 들고 각각 예를 쓰시오.",
+ "협착점: 프레스 금형 사이처럼 두 물체가 맞물려 눌리는 지점\n끼임점: 회전하는 롤러와 고정물 사이\n절단점: 톱날·전단기처럼 날카로운 부분\n(접선물림점: 벨트와 풀리, 회전말림점: 회전축도 가능)",
+ "위험점 명칭과 예가 짝을 이뤄야 함"],
+["pa07",3,"term","인터록(interlock) 방호장치란 무엇인지 쓰시오.",
+ "가드가 열려 있으면 기계가 작동하지 않고, 작동 중에는 가드를 열 수 없도록 가드의 개폐와 기계 운전을 연동한 방호장치이다.",
+ "가드 개폐와 운전의 연동"],
+["pa08",4,"term","인화점과 발화점의 차이를 쓰시오.",
+ "인화점: 점화원이 있을 때 순간적으로 불이 붙는 최저 온도\n발화점: 점화원 없이 스스로 타오르는 최저 온도 (인화점보다 높다)",
+ "점화원 유무가 기준"],
+["pa09",4,"term","본질안전방폭구조(ia/ib)란 무엇인지 쓰시오.",
+ "정상·이상 상태에서 발생하는 전기불꽃이나 열이 폭발성 가스를 점화할 수 없도록, 회로의 전압·전류 등 전기 에너지를 안전 수준 이하로 제한한 방폭구조이다.",
+ "불꽃을 가두는 게 아니라 에너지 자체를 제한"],
+["pa10",4,"term","MSDS(물질안전보건자료)란 무엇인지 쓰고, 작업자가 확인해야 할 내용을 2가지 쓰시오.",
+ "화학물질의 유해·위험성, 취급·저장 방법, 응급조치, 노출 방지 대책 등을 담은 자료로 16개 항목으로 구성된다.\n확인할 내용: 유해·위험성, 필요한 보호구, 누출 시 조치, 응급조치 중 2가지",
+ "16개 항목 · 유해성/보호구/응급조치"],
+["pa11",5,"term","안전난간의 구성요소 3가지를 쓰시오.",
+ "상부 난간대, 중간 난간대, 발끝막이판 (난간기둥이 이들을 지지한다)",
+ "상부·중간·발끝막이판"],
+["pa12",2,"term","더운 환경 평가에 기온 대신 WBGT(습구흑구온도지수)를 쓰는 이유를 쓰시오.",
+ "기온만이 아니라 습도(자연습구온도)와 복사열(흑구온도)까지 반영해 실제 열부담을 평가할 수 있기 때문이다. 자연습구온도의 비중이 0.7로 가장 크다.",
+ "습도 + 복사열 반영 · 자연습구 0.7"],
+["pa13",1,"num","안전보건표지 4가지 종류와 각각의 색을 쓰시오.",
+ "금지: 빨강\n경고: 노랑\n지시: 파랑\n안내: 초록",
+ "금지 빨강 · 경고 노랑 · 지시 파랑 · 안내 초록"],
+["pa14",2,"num","소음 노출기준을 쓰시오. (8시간 기준, 초과 금지 수준, 충격소음)",
+ "8시간 기준 90dB(A)\n115dB(A) 초과 금지\n충격소음 140dB(A) 이하",
+ "90 / 115 / 140 dB(A)"],
+["pa15",2,"num","작업면 조도 기준을 초정밀·정밀·보통·그 밖의 작업 순으로 쓰시오.",
+ "초정밀 작업 750lx 이상\n정밀 작업 300lx 이상\n보통 작업 150lx 이상\n그 밖의 작업 75lx 이상",
+ "750 · 300 · 150 · 75 lx"],
+["pa16",3,"num","롤러기 급정지장치 조작부의 설치 높이 기준을 손·복부·무릎 순으로 쓰시오.",
+ "손 조작부: 바닥에서 1.8m 이내\n복부 조작부: 1.1m 이내\n무릎 조작부: 0.6m 이내",
+ "1.8 / 1.1 / 0.6 m 이내"],
+["pa17",3,"num","연삭기(그라인더)의 워크레스트 간격, 조정편 간격, 덮개 노출각도, 숫돌 교체 후 시운전 시간 기준을 쓰시오.",
+ "워크레스트와 숫돌 간격: 3mm 이하\n조정편과 숫돌 간격: 6mm 이하\n덮개 노출각도: 125° 이하\n숫돌 교체 후 3분 이상 시운전",
+ "워크레스트 3mm · 조정편 6mm · 125° · 3분"],
+["pa18",4,"num","밀폐공간 적정공기 기준을 산소·이산화탄소·일산화탄소·황화수소 순으로 쓰시오.",
+ "산소: 18% 이상 23.5% 미만\n이산화탄소: 1.5% 미만\n일산화탄소: 30ppm 미만\n황화수소: 10ppm 미만",
+ "O2 18~23.5% · CO2 1.5% · CO 30ppm · H2S 10ppm"],
+["pa19",4,"num","누전차단기의 정격감도전류와 동작시간 기준을 쓰시오.",
+ "정격감도전류 30mA 이하, 동작시간 0.03초 이내",
+ "30mA · 0.03초"],
+["pa20",5,"num","비계 작업발판의 폭, 안전난간 상부 난간대 높이, 발끝막이판 높이 기준을 쓰시오.",
+ "작업발판 폭: 40cm 이상\n상부 난간대: 작업면으로부터 90cm 이상\n발끝막이판: 10cm 이상",
+ "40 · 90 · 10 cm"],
+["pa21",5,"num","추락방호망의 설치 위치와 내민길이 기준을 쓰시오.",
+ "작업면 아래 10m 이내에 설치하고, 건물 등으로부터 내민길이는 3m 이상으로 한다.",
+ "아래 10m 이내 · 내민길이 3m 이상"],
+["pa22",5,"num","타워크레인 설치·해체 작업과 운전 작업을 중지해야 하는 순간풍속 기준을 쓰시오.",
+ "설치·해체 작업 중지: 순간풍속 10m/s 초과\n운전 작업 중지: 순간풍속 15m/s 초과",
+ "설치·해체 10 · 운전 15 m/s"],
+["pa23",5,"num","굴착면 기울기 기준을 보통 흙·모래·점토 순으로 쓰시오. (높이 : 수평 거리)",
+ "보통 흙 1 : 1\n모래 1 : 1.5\n점토 1 : 0.5~1",
+ "잘 무너지는 흙일수록 완만하게 (수평을 길게)"],
+["pa24",3,"num","지게차 주행 시 포크의 높이 기준과 그 이유를 쓰시오.",
+ "지면 위 10~20cm 정도 들어 올린 상태로 주행한다.\n너무 낮으면 지면·장애물에 걸리고, 너무 높으면 무게중심이 높아져 전도 위험이 커지기 때문이다.",
+ "10~20cm · 전도와 걸림 방지"],
+["pa25",1,"calc","근로자 250명이 하루 8시간, 연 300일 근무하는 사업장에서 연간 재해가 15건 발생했다. 도수율을 구하시오. (풀이 과정 포함)",
+ "연근로시간수 = 250 × 8 × 300 = 600,000시간\n도수율 = (15 ÷ 600,000) × 1,000,000 = 25",
+ "시간 600,000 · 배수 100만 · 답 25"],
+["pa26",1,"calc","연근로시간수 600,000시간, 근로손실일수 1,800일일 때 강도율을 구하시오. (풀이 과정 포함)",
+ "강도율 = (근로손실일수 ÷ 연근로시간수) × 1,000\n= (1,800 ÷ 600,000) × 1,000 = 3",
+ "분자는 손실일수 · 배수 1,000 · 답 3"],
+["pa27",1,"calc","연평균 근로자 400명인 사업장에서 연간 재해자가 8명 발생했다. 연천인율을 구하시오.",
+ "연천인율 = (연간 재해자수 ÷ 연평균 근로자수) × 1,000\n= (8 ÷ 400) × 1,000 = 20",
+ "재해자수(사람) 기준 · 답 20"],
+["pa28",1,"calc","도수율 16, 강도율 4인 사업장의 종합재해지수(FSI)를 구하시오.",
+ "FSI = √(도수율 × 강도율) = √(16 × 4) = √64 = 8",
+ "산술평균이 아니라 곱한 뒤 제곱근"],
+["pa29",2,"calc","95dB(A) 소음 작업의 1일 허용노출시간을 구하시오. (5dB 교환율 적용)",
+ "T = 8 ÷ 2^((95-90)÷5) = 8 ÷ 2 = 4시간\n90dB에서 5dB 커지면 허용시간은 절반으로 준다.",
+ "5dB마다 절반 · 답 4시간"],
+["pa30",2,"calc","태양복사가 있는 옥외에서 자연습구온도 24℃, 흑구온도 38℃, 건구온도 32℃일 때 WBGT를 구하시오.",
+ "WBGT = 0.7×자연습구 + 0.2×흑구 + 0.1×건구\n= 0.7×24 + 0.2×38 + 0.1×32 = 16.8 + 7.6 + 3.2 = 27.6℃",
+ "옥외식 0.7/0.2/0.1 · 답 27.6℃"],
+["pa31",2,"calc","신뢰도 0.95와 0.90인 부품 두 개를 직렬로 연결할 때와 병렬(여분)로 연결할 때의 시스템 신뢰도를 각각 구하시오.",
+ "직렬: 0.95 × 0.90 = 0.855\n병렬: 1 - (1-0.95)(1-0.90) = 1 - 0.005 = 0.995",
+ "직렬은 곱해 작아지고, 병렬은 커진다"],
+["pa32",3,"calc","프레스 광전자식 방호장치에서 전기적 지연시간 50ms, 기계적 지연시간 110ms일 때 안전거리 S를 구하시오.",
+ "S = 1.6 × (Tℓ + Ts) = 1.6 × (50 + 110) = 1.6 × 160 = 256mm",
+ "1.6은 손 접근속도(mm/ms) · 답 256mm"],
+["pa33",4,"calc","후드 개구면적 0.4m², 제어풍속 0.5m/s인 국소배기장치의 필요 환기량 Q(m³/min)를 구하시오.",
+ "Q = A × V × 60 = 0.4 × 0.5 × 60 = 12m³/min",
+ "초당 풍량에 60을 곱해 분당으로"],
+["pa34",3,"calc","절단하중 90kN인 와이어로프에 최대 15kN의 하중이 걸린다. 안전계수를 구하고, 권상용(안전계수 6 이상) 적합 여부를 쓰시오.",
+ "안전계수 = 절단하중 ÷ 최대사용하중 = 90 ÷ 15 = 6\n6 이상이므로 권상용으로 적합하다.",
+ "절단하중이 분자 · 답 6, 적합"],
+["pa35",5,"calc","콘크리트 단위중량 24kN/m³, 타설 높이 2.5m일 때 거푸집 측압을 구하시오.",
+ "측압 P = γ × H = 24 × 2.5 = 60kN/m²",
+ "측압은 타설 높이에 비례 · 답 60kN/m²"],
+["pa36",1,"act","재해가 발생한 직후부터 대책 수립까지의 조치 순서를 쓰시오.",
+ "① 긴급처리: 부상자 구조·응급조치, 현장 보존\n② 사실 확인: 목격자 진술, 현장 조사\n③ 원인 분석: 직접원인과 간접원인 파악\n④ 대책 수립·실시 후 평가와 사후관리",
+ "구조·현장보존 먼저 · 목적은 재발 방지"],
+["pa37",2,"act","위험성평가 실시 절차 6단계를 순서대로 쓰시오.",
+ "① 사전준비 ② 유해·위험요인 파악 ③ 위험성 추정 ④ 위험성 결정 ⑤ 감소대책 수립·실행 ⑥ 기록·보존",
+ "파악-추정-결정-대책 순서"],
+["pa38",3,"act","프레스 작업 전 점검·조치 사항을 4가지 쓰시오.",
+ "방호장치(양수조작식·광전자식 등)의 작동 상태 점검\n금형 고정 상태와 볼트 풀림 확인\n클러치·브레이크 작동 확인\n작업 전 시운전으로 이상 소음·진동 확인\n(안전블록 사용, 수공구 사용 등도 가능)",
+ "방호장치 · 금형 · 클러치/브레이크 · 시운전"],
+["pa39",3,"act","크레인 양중 작업 시 안전조치를 4가지 쓰시오.",
+ "정격하중을 초과하는 하중을 들지 않는다\n신호수의 신호에 따라 운전한다\n매단 하중 아래에 근로자가 출입하지 않게 한다\n줄걸이 각도가 커지지 않게 하고 하중을 안정되게 매단다\n(권과방지·과부하방지장치 점검도 가능)",
+ "정격하중 · 신호수 · 하중 아래 출입금지"],
+["pa40",4,"act","밀폐공간에 출입하기 전 필요한 조치를 4가지 쓰시오.",
+ "산소·유해가스 농도를 측정해 적정공기인지 확인한다\n환기장치로 충분히 환기한다\n출입구 밖에 감시인을 배치하고 연락체계를 갖춘다\n송기마스크 등 보호구를 착용하고, 구조용 장비를 준비한다",
+ "측정 · 환기 · 감시인 · 보호구/구조장비"],
+["pa41",4,"act","감전된 작업자를 발견했을 때 구조 조치 순서를 쓰시오.",
+ "① 전원을 차단하거나 절연물로 전선에서 분리한다 (맨손으로 잡지 않는다)\n② 의식·호흡을 확인하고 필요하면 심폐소생술을 실시한다\n③ 119에 신고하고 의료기관으로 이송한다",
+ "먼저 전원 차단 · 맨손 접촉 금지"],
+["pa42",4,"act","화재의 3요소와, 각 요소를 없애는 소화 방법을 짝지어 쓰시오.",
+ "연료 제거: 가연물을 치우거나 밸브를 잠근다\n산소 차단(질식): 덮개·소화약제로 공기를 막는다\n점화원·열 냉각: 물을 뿌려 온도를 낮춘다",
+ "제거 · 질식 · 냉각"],
+["pa43",5,"act","비계 작업에서 추락을 방지하기 위한 조치를 4가지 쓰시오.",
+ "작업발판 폭 40cm 이상 확보, 발판 고정\n상부·중간 난간대와 발끝막이판 설치\n벽이음으로 건물에 연결해 흔들림 방지\n난간 설치가 어려운 곳은 추락방호망 또는 안전대(부착설비에 체결) 사용",
+ "발판 · 난간 · 벽이음 · 방호망/안전대"],
+["pa44",5,"act","굴착 작업에서 흙 붕괴를 방지하기 위한 조치를 4가지 쓰시오.",
+ "흙 종류에 맞는 굴착면 기울기 유지\n흙막이 지보공 설치\n지표수·지하수 유입을 막는 배수 조치\n작업 전후 굴착면 균열·함수 상태 점검, 붕괴 위험 시 작업 중지",
+ "기울기 · 흙막이 · 배수 · 점검"],
+["pa45",3,"act","지게차 운전 시 안전조치를 4가지 쓰시오.",
+ "좌석안전띠를 착용한다\n하중은 포크 안쪽에 실어 무게중심을 낮게 유지한다\n주행 시 포크를 지면 위 10~20cm로 유지하고 서행한다\n포크에 사람을 태우거나 포크 아래에 들어가지 않는다",
+ "안전띠 · 하중 안쪽 · 포크 높이 · 사람 탑승 금지"],
+["pa46",4,"act","화학물질이 누출됐을 때 조치 사항을 4가지 쓰시오.",
+ "MSDS와 경고표지로 물질의 유해성과 조치법을 확인한다\n작업자를 대피시키고 누출 구역을 격리한다\n적합한 보호구를 착용하고 환기한다\n밸브 차단 등 누출원을 막고, 흡착재 등으로 회수·처리한다",
+ "MSDS 확인 · 대피/격리 · 보호구/환기 · 누출원 차단"],
+["pa47",3,"act","연삭기 작업 시 안전조치를 4가지 쓰시오.",
+ "숫돌 덮개를 설치하고 노출각도 125° 이하로 유지한다\n워크레스트 간격 3mm 이하, 조정편 간격 6mm 이하로 조정한다\n숫돌 교체 후 3분 이상 시운전한다\n보안경을 착용하고 숫돌 측면에 서서 작업하지 않는다",
+ "덮개 · 워크레스트 3mm/조정편 6mm · 시운전 3분 · 보안경"]
+];
+/* [id, 과목, 분류, 도해 번호, 문제, 모범답안, 채점 포인트] — 그림은 글자 라벨을 가리고 보여준다 */
+var PRAC_WORK = [
+["pb01",1,"sign",2,"그림의 안전보건표지 네 가지를 왼쪽부터 종류와 색을 쓰시오.",
+ "금지 표지: 빨강\n경고 표지: 노랑\n지시 표지: 파랑\n안내 표지: 초록",
+ "금지 빨강 · 경고 노랑 · 지시 파랑 · 안내 초록"],
+["pb02",1,"sign",5,"그림의 보호구 중 머리·호흡기·귀·추락 방지용을 각각 쓰시오.",
+ "머리: 안전모\n호흡기: 방진·방독마스크\n귀: 귀덮개(귀마개)\n추락 방지: 안전대",
+ "위험 요인에 맞는 보호구 선택이 핵심"],
+["pb03",4,"sign",22,"그림은 화학물질 용기의 그림문자와 자료를 나타낸다. 그림문자의 역할과, 자세한 유해성·취급법을 확인하는 자료의 이름과 항목 수를 쓰시오.",
+ "그림문자는 인화성·폭발성·부식성 등 위험의 종류를 한눈에 알려준다.\n자세한 내용은 물질안전보건자료(MSDS) 16개 항목에서 확인한다.",
+ "그림문자 9종 · MSDS 16개 항목"],
+["pb04",2,"hazard",8,"그림처럼 중량물을 들 때 올바른 자세 요령을 3가지 쓰시오.",
+ "물체를 몸 가까이 둔다\n허리만 굽히지 말고 무릎을 굽혀 다리 힘으로 든다\n허리를 비틀지 않고 발을 움직여 방향을 바꾼다\n(무거우면 둘이 들거나 장비를 사용한다)",
+ "몸 가까이 · 무릎 굽히기 · 비틀지 않기"],
+["pb05",3,"hazard",16,"그림은 지게차 작업 장면이다. 전도와 화물 낙하를 막기 위한 조치를 3가지 쓰시오.",
+ "하중을 포크 안쪽에 실어 무게중심을 낮게 유지한다\n주행 시 포크를 지면 위 10~20cm로 유지하고 서행한다\n좌석안전띠를 착용한다\n(포크에 사람을 올리지 않는다)",
+ "하중 안쪽 · 포크 10~20cm · 안전띠"],
+["pb06",4,"hazard",23,"그림은 탱크·맨홀 같은 밀폐공간 작업 장면이다. 들어가기 전 조치 4가지를 쓰시오.",
+ "산소·유해가스 농도 측정으로 적정공기 확인\n환기장치로 충분히 환기\n밖에 감시인 배치와 연락체계 확보\n송기마스크 등 보호구 착용과 구조 장비 준비",
+ "측정 · 환기 · 감시인 · 보호구"],
+["pb07",4,"hazard",21,"그림은 화재의 삼각형이다. 세 가지 요소와 각각을 없애는 소화 방법을 쓰시오.",
+ "연료: 제거 (가연물 제거, 밸브 차단)\n산소: 질식 (공기 차단)\n점화원·열: 냉각 (온도를 낮춤)",
+ "제거 · 질식 · 냉각"],
+["pb08",1,"hazard",0,"그림은 하인리히 도미노 이론이다. 연쇄를 끊기 위해 제거해야 하는 단계와 그 내용을 쓰시오.",
+ "3단계인 불안전한 행동·불안전한 상태를 제거하면 사고와 재해로 이어지는 연쇄가 끊긴다.",
+ "핵심은 3단계 제거"],
+["pb09",2,"hazard",10,"그림은 위험성 매트릭스이다. 위험성을 결정하는 방법과, 가장 먼저 개선해야 하는 칸의 위치를 쓰시오.",
+ "위험성 = 가능성(빈도) × 중대성(강도)\n가능성과 중대성이 모두 높은 오른쪽 위 칸부터 즉시 개선한다.",
+ "가능성 × 중대성 · 오른쪽 위 먼저"],
+["pb10",3,"device",11,"그림은 프레스 작업 장면이다. 손이 위험점에 들어가는 것을 막는 방호장치를 2가지 들고, 광전자식의 안전거리 공식을 쓰시오.",
+ "방호장치: 양수조작식, 광전자식, 손쳐내기식, 게이트가드식 중 2가지\n광전자식 안전거리 S = 1.6 × (전기적 지연시간 + 기계적 지연시간) mm",
+ "방호장치 명칭 · S = 1.6×(Tℓ+Ts)"],
+["pb11",3,"device",12,"그림은 크레인이다. 달기구의 상승 한도와 정격하중 초과를 각각 막는 방호장치의 이름을 쓰시오.",
+ "상승 한도를 막는 장치: 권과방지장치\n정격하중 초과를 막는 장치: 과부하방지장치",
+ "권과 = 상승 한도 / 과부하 = 정격하중 (바꿔 쓰면 오답)"],
+["pb12",3,"device",13,"그림은 기계 방호장치의 여러 방식이다. 방호 방식을 3가지 이상 쓰시오.",
+ "고정식 가드, 인터록 가드, 광전자식, 양수조작식, 손쳐내기식, 수인식 중 3가지 이상",
+ "덮개로 막기 · 빛으로 감지 · 두 손 사용"],
+["pb13",4,"device",19,"그림은 국소배기장치이다. 유해물질이 배출되기까지의 흐름 순서를 쓰시오.",
+ "발생원 → 후드(제어풍속으로 포집) → 공기정화장치 → 송풍기 → 배기",
+ "후드-정화-송풍기-배기 순서"],
+["pb14",5,"device",26,"그림은 거푸집과 동바리이다. 동바리의 흔들림과 침하를 막는 부재·조치를 3가지 쓰시오.",
+ "수평연결재: 높이 2m 이내마다 설치해 흔들림 방지\n가새: 대각선으로 연결해 횡방향 흔들림 방지\n받침목·깔판: 땅에 파묻히는 침하 방지",
+ "수평연결재 · 가새 · 받침목"],
+["pb15",4,"device",17,"그림은 접지와 누전차단기이다. 누전차단기가 동작하는 원리와 감도전류·동작시간 기준을 쓰시오.",
+ "영상변류기(ZCT)가 누설전류를 감지하면 회로를 차단한다.\n정격감도전류 30mA 이하, 동작시간 0.03초 이내",
+ "ZCT 감지 · 30mA · 0.03초"],
+["pb16",3,"value",14,"그림은 롤러기 급정지장치이다. 조작부 설치 높이 기준을 손·복부·무릎 순으로 쓰시오.",
+ "손 조작부 1.8m 이내\n복부 조작부 1.1m 이내\n무릎 조작부 0.6m 이내",
+ "1.8 / 1.1 / 0.6 m"],
+["pb17",3,"value",15,"그림은 연삭기 방호이다. 워크레스트·조정편 간격과 덮개 노출각도 기준을 쓰시오.",
+ "워크레스트 간격 3mm 이하\n조정편 간격 6mm 이하\n덮개 노출각도 125° 이하",
+ "워크레스트 3mm · 조정편 6mm · 125°"],
+["pb18",5,"value",24,"그림은 비계와 추락 방지이다. 작업발판 폭, 상부 난간 높이, 발끝막이판 높이 기준을 쓰시오.",
+ "작업발판 폭 40cm 이상\n상부 난간대 90cm 이상\n발끝막이판 10cm 이상",
+ "40 · 90 · 10 cm"],
+["pb19",5,"value",25,"그림은 굴착면 기울기이다. 보통 흙·모래·점토의 기울기 기준(높이 : 수평)을 쓰시오.",
+ "보통 흙 1 : 1\n모래 1 : 1.5\n점토 1 : 0.5~1",
+ "잘 무너지는 흙일수록 완만하게"],
+["pb20",5,"value",27,"그림은 추락방호망이다. 설치 위치와 내민길이 기준을 쓰시오.",
+ "작업면 아래 10m 이내에 설치\n건물 등으로부터 내민길이 3m 이상",
+ "10m 이내 · 3m 이상"],
+["pb21",5,"value",28,"그림은 타워크레인이다. 설치·해체와 운전을 중지하는 순간풍속 기준을 쓰시오.",
+ "설치·해체 중지: 순간풍속 10m/s 초과\n운전 중지: 순간풍속 15m/s 초과",
+ "10 / 15 m/s"],
+["pb22",2,"value",7,"그림은 소음·조도 기준이다. 소음 8시간 노출기준과 초정밀 작업 조도 기준을 쓰시오.",
+ "소음: 8시간 기준 90dB(A) (115dB(A) 초과 금지)\n초정밀 작업 조도: 750lx 이상",
+ "90dB(A) · 750lx"],
+["pb23",4,"value",20,"그림은 감전 전류와 인체 영향이다. 찌릿하게 느끼는 전류, 손을 떼기 어려운 전류, 심장에 위험한 전류를 쓰시오.",
+ "약 1mA: 찌릿하게 느낌\n약 10mA: 손을 떼기 어려움\n50mA 이상: 심실세동 등 생명 위험",
+ "1 / 10 / 50 mA"],
+["pb24",1,"value",1,"그림은 재해 발생 비율 피라미드이다. 1 : 29 : 300이 뜻하는 바를 쓰시오.",
+ "중상해 1건 뒤에는 경상해 29건과 다치지 않은 무상해 사고 300건이 숨어 있다.\n아래층의 작은 사고를 줄여야 큰 재해를 막을 수 있다.",
+ "중상해 1 · 경상해 29 · 무상해 300"],
+["pb25",2,"value",9,"그림은 온열조건 WBGT이다. 태양복사가 있는 옥외와 없는 옥내의 WBGT 산출식을 쓰시오.",
+ "옥외: WBGT = 0.7×자연습구 + 0.2×흑구 + 0.1×건구\n옥내: WBGT = 0.7×자연습구 + 0.3×흑구 (건구는 빠짐)",
+ "자연습구 0.7 공통 · 옥외에만 건구 0.1"],
+["pb26",2,"hazard",6,"그림은 위험성평가 절차이다. 6단계를 순서대로 쓰시오.",
+ "① 사전준비 ② 유해·위험요인 파악 ③ 위험성 추정 ④ 위험성 결정 ⑤ 감소대책 수립·실행 ⑥ 기록·보존\n최초 실시 후 매년 1회 이상 정기적으로 실시한다.",
+ "파악-추정-결정-대책 · 연 1회 이상"],
+["pb27",1,"sign",5,"그림의 보호구 중 눈·손·발을 보호하는 것의 이름과, 착용 전 점검 사항을 쓰시오.",
+ "눈: 보안경, 손: 보호장갑, 발: 안전화\n착용 전 파손·오염 여부를 점검하고 몸에 맞게 착용한다.",
+ "보안경 · 보호장갑 · 안전화 · 파손 점검"],
+["pb28",1,"sign",2,"그림의 표지 중 파란색 지시표지와 초록색 안내표지의 의미를 예를 들어 쓰시오.",
+ "지시표지(파랑): 보호구 착용 등 반드시 따라야 할 행동을 지시한다. (예: 안전모 착용)\n안내표지(초록): 비상구, 구호설비 등 안전한 장소·설비를 안내한다.",
+ "지시 파랑 = 행동 지시 / 안내 초록 = 장소·설비 안내"]
+];
+var PRACTICAL = PRAC_WRITE.map(function(r){
+  return { id:r[0], mode:"write", s:r[1], cat:r[2], q:r[3], a:r[4], k:r[5], dg:-1 };
+}).concat(PRAC_WORK.map(function(r){
+  return { id:r[0], mode:"work", s:r[1], cat:r[2], dg:r[3], q:r[4], a:r[5], k:r[6] };
+}));
+var PRACTICAL_BY_ID = {};
+PRACTICAL.forEach(function(it){ PRACTICAL_BY_ID[it.id] = it; });
+var PRAC_CATS = {
+  write:[["all","전체"],["term","용어"],["num","수치"],["calc","계산"],["act","조치"]],
+  work:[["all","전체"],["hazard","위험요인"],["sign","표지·보호구"],["device","방호장치"],["value","수치"]]
+};
+function pracCatLabel(mode, cat){
+  var found = PRAC_CATS[mode].filter(function(c){ return c[0]===cat; })[0];
+  return found ? found[1] : cat;
+}
+function pracDueIds(mode){
+  var today = kstToday();
+  return Object.keys(state.practical.srs).filter(function(id){
+    var it = PRACTICAL_BY_ID[id];
+    return it && (!mode || it.mode===mode) && state.practical.srs[id].due <= today;
+  }).sort(function(a,b){
+    var da = state.practical.srs[a].due, db = state.practical.srs[b].due;
+    return da===db ? 0 : (da<db ? -1 : 1);
+  });
+}
+function recordPractical(item, correct){
+  var a = state.practical.att[item.id] || { t:0, c:0, last:0 };
+  a.t += 1; if(correct) a.c += 1; a.last = correct?1:0;
+  state.practical.att[item.id] = a;
+  var today = kstToday();
+  /* 필기와 같은 간격 반복: 틀리면 내일, 맞히면 3일→7일→14일→30일 뒤로 밀리고 졸업 */
+  if(!correct){
+    state.practical.srs[item.id] = { due:addDays(today,1), step:0 };
+  }else if(state.practical.srs[item.id]){
+    var step = (state.practical.srs[item.id].step||0) + 1;
+    if(step > 4) delete state.practical.srs[item.id];
+    else state.practical.srs[item.id] = { due:addDays(today,[3,7,14,30][step-1]), step:step };
+  }
+  var d = state.days[today] || { n:0, c:0 };
+  d.n += 1; if(correct) d.c += 1;
+  state.days[today] = d;
+  save();
+}
+function rebuildPracOrder(shuffleIt){
+  var ids;
+  if(pracReviewOnly){
+    ids = pracDueIds(pracMode);
+  }else{
+    ids = PRACTICAL.filter(function(it){
+      return it.mode===pracMode && (pracCat==="all" || it.cat===pracCat);
+    }).map(function(it){ return it.id; });
+    if(shuffleIt) ids = shuffle(ids);
+  }
+  pracOrder = ids; pracIdx = 0; pracRevealed = false; pracInput = "";
+  pracDone = false; pracSession = { n:0, c:0 };
+}
+function pracStats(mode){
+  var t = 0, c = 0;
+  PRACTICAL.forEach(function(it){
+    if(it.mode!==mode) return;
+    var a = state.practical.att[it.id];
+    if(a){ t += a.t; c += a.c; }
+  });
+  return { t:t, c:c };
+}
+function renderPractical(){
+  if(!pracOrder) rebuildPracOrder(false);
+  var today = kstToday();
+  var dday = daysBetween(today, "2027-04-18");
+  var writeCount = PRACTICAL.filter(function(it){ return it.mode==="write"; }).length;
+  var workCount = PRACTICAL.length - writeCount;
+  var stats = pracStats(pracMode);
+  var dueMode = pracDueIds(pracMode).length;
+  var dueAll = pracDueIds(null).length;
+  var html = '<div class="stack">' + solveSegHtml()
+    + '<section class="card"><div class="qhead"><h2 style="font-size:1.25rem;font-weight:800">실기 연습</h2>'
+    + '<span class="tag">필답 55점 · 작업형 45점</span></div>'
+    + '<p class="small dim" style="margin-top:.375rem">필기에서 외운 내용을 직접 써보는 연습이에요. 답을 먼저 떠올리거나 적어본 뒤 모범답안과 비교해 스스로 채점하세요. 틀린 문제는 복습 큐에 들어가 내일 다시 나와요.</p>'
+    + '<ul class="sched small">'
+    + '<li><span class="bold">필답형 시험</span><span>2027년 4월 18일(일)'+(dday>0?" · D-"+dday:"")+"</span></li>"
+    + '<li><span class="bold">작업형 시험</span><span>2027년 4월 17일 ~ 5월 4일</span></li>'
+    + '<li><span class="bold">실기 원서접수</span><span>2027년 3월 22일 ~ 25일</span></li>'
+    + '<li><span class="bold">최종 합격 발표</span><span>2027년 6월 11일(금)</span></li>'
+    + "</ul>"
+    + '<p class="small dim" style="margin-top:.625rem">합격 기준은 필답형과 작업형 합산 60점 이상이에요.</p>'
+    + "</section>"
+    + '<div class="seg">'
+    + '<button data-act="prac-mode" data-v="write" class="'+(pracMode==="write"?"on":"")+'">필답형 '+writeCount+"문항</button>"
+    + '<button data-act="prac-mode" data-v="work" class="'+(pracMode==="work"?"on":"")+'">작업형 '+workCount+"문항</button>"
+    + "</div>"
+    + '<div class="seg prac-cats">'
+    + PRAC_CATS[pracMode].map(function(c){
+        return '<button data-act="prac-cat" data-v="'+c[0]+'" class="'+(!pracReviewOnly && pracCat===c[0]?"on":"")+'">'+c[1]+"</button>";
+      }).join("")
+    + "</div>"
+    + '<div class="qhead small bold dim"><span>'
+    + (stats.t ? "지금까지 "+stats.t+"회 채점 · 정답률 "+Math.round(stats.c/stats.t*100)+"%"
+               : "아직 채점한 문제가 없어요")
+    + '</span><button class="exit" data-act="prac-shuffle">섞기</button></div>';
+  if(dueMode>0 && !pracReviewOnly){
+    html += '<button class="btn" data-act="prac-review">복습 대기 '+dueMode+"문항 풀기</button>";
+  }
+  if(pracReviewOnly){
+    html += '<p class="small bold" style="color:var(--red)">복습 큐 '+pracOrder.length+"문항을 푸는 중이에요"
+      + (dueAll>dueMode ? " (다른 유형 복습 "+(dueAll-dueMode)+"문항 대기 중)" : "") + "</p>";
+  }
+  if(pracDone){
+    html += '<section class="card" style="text-align:center">'
+      + '<p style="font-size:1.5rem;font-weight:800">'+pracSession.n+"문항 중 "+pracSession.c+"문항 맞음</p>"
+      + '<p class="dim" style="margin-top:.375rem">'
+      + (pracSession.n && pracSession.c===pracSession.n
+          ? "전부 맞혔어요. 이 감각을 유지하세요."
+          : "틀린 문제는 복습 큐에 들어갔어요. 내일 다시 만나요.")
+      + "</p>"
+      + '<button class="btn" style="margin-top:1rem" data-act="prac-restart">처음부터 다시 풀기</button>'
+      + (dueMode>0 ? '<button class="btn sub" style="margin-top:.625rem" data-act="prac-review">복습 대기 '+dueMode+"문항 풀기</button>" : "")
+      + "</section></div>";
+    view.innerHTML = html;
+    return;
+  }
+  var item = PRACTICAL_BY_ID[pracOrder[pracIdx]];
+  if(!item){
+    html += '<section class="card" style="text-align:center">'
+      + '<p class="bold">'+(pracReviewOnly ? "복습 대기 문제가 없어요" : "이 조건의 문제가 없어요")+"</p>"
+      + '<p class="small dim" style="margin-top:.375rem">'
+      + (pracReviewOnly ? "틀린 문제가 쌓이면 여기에 모여요." : "다른 분류를 골라보세요.") + "</p>"
+      + '<button class="btn" style="margin-top:1rem" data-act="prac-restart">전체 문제 풀기</button>'
+      + "</section></div>";
+    view.innerHTML = html;
+    return;
+  }
+  var att = state.practical.att[item.id];
+  html += '<div class="qhead small bold dim"><span>'+(pracIdx+1)+" / "+pracOrder.length+"문항"
+    + (att ? " · 이 문제 "+att.t+"회 중 "+att.c+"회 맞음" : "") + "</span>"
+    + '<button class="exit" data-act="prac-skip">건너뛰기</button></div>'
+    + '<div class="bar"><i style="width:'+Math.round(pracIdx/pracOrder.length*100)+'%"></i></div>'
+    + '<section class="card">'
+    + '<div style="display:flex;gap:.375rem;flex-wrap:wrap;margin-bottom:.75rem">'
+    + '<span class="tag">'+(item.mode==="write"?"필답형":"작업형")+" · "+pracCatLabel(item.mode,item.cat)+"</span>"
+    + '<span class="tag ghost">'+subj(item.s).short+" "+esc(subj(item.s).tag)+"</span></div>"
+    + '<p class="qtext">'+esc(item.q)+"</p>";
+  if(item.mode==="work" && DIAGRAMS[item.dg]){
+    /* 작업형처럼 그림만 보고 답하도록 글자 라벨은 가린다 */
+    var svg = DIAGRAMS[item.dg].svg.replace(/<text[\s\S]*?<\/text>/g, "");
+    html += '<div class="dg-wrap" style="margin-top:.875rem">'+svg+"</div>"
+      + '<p class="small dim" style="margin-top:.5rem">그림 속 글자는 가려져 있어요. 장면을 보고 답을 떠올려 보세요.</p>';
+  }
+  if(!pracRevealed){
+    html += '<textarea id="prac-input" style="margin-top:1rem;min-height:5.5rem" '
+      + 'placeholder="답을 먼저 적어보세요. 적지 않고 떠올려도 돼요." aria-label="내 답 입력">'
+      + esc(pracInput) + "</textarea>"
+      + '<button class="btn" style="margin-top:.75rem" data-act="prac-reveal">모범답안 확인하기</button>';
+  }else{
+    if(pracInput.trim()){
+      html += '<div class="explain" style="background:var(--surface2);margin-top:1rem">'
+        + '<p class="head">내 답</p><p class="prac-my">'+esc(pracInput.trim())+"</p></div>";
+    }
+    html += '<div class="explain ok" style="margin-top:.75rem">'
+      + '<p class="head">모범답안</p><p class="prac-answer">'+esc(item.a)+"</p>"
+      + '<p class="formula-line">채점 포인트 · '+esc(item.k)+"</p></div>"
+      + '<p class="small dim" style="margin:.875rem 0 .5rem">채점 포인트가 내 답에 들어 있었나요? 솔직하게 채점해야 복습 큐가 제대로 돌아요.</p>'
+      + '<div class="two">'
+      + '<button class="btn sub" data-act="prac-grade" data-v="0">틀렸어요 · 내일 복습</button>'
+      + '<button class="btn" data-act="prac-grade" data-v="1">맞았어요 ✓</button>'
+      + "</div>";
+  }
+  html += "</section></div>";
+  view.innerHTML = html;
 }
 
 /* ---------- 모의고사 ---------- */
@@ -1861,6 +2286,34 @@ document.addEventListener("click", function(ev){
     }
     mock = null; render(); scrollTop();
   }
+  else if(act==="solve-view"){ solveView = v; render(); scrollTop(); }
+  else if(act==="go-practical"){ tab = "solve"; solveView = "practical"; render(); scrollTop(); }
+  else if(act==="prac-mode"){ pracMode = v; pracCat = "all"; pracReviewOnly = false; rebuildPracOrder(false); render(); scrollTop(); }
+  else if(act==="prac-cat"){ pracCat = v; pracReviewOnly = false; rebuildPracOrder(false); render(); }
+  else if(act==="prac-shuffle"){ pracReviewOnly = false; rebuildPracOrder(true); render(); toast("문제를 섞었어요"); }
+  else if(act==="prac-review"){ pracReviewOnly = true; rebuildPracOrder(false); render(); scrollTop(); }
+  else if(act==="prac-restart"){ pracReviewOnly = false; pracCat = "all"; rebuildPracOrder(false); render(); scrollTop(); }
+  else if(act==="prac-reveal"){
+    var box3 = document.getElementById("prac-input");
+    pracInput = box3 ? box3.value : "";
+    pracRevealed = true; render();
+  }
+  else if(act==="prac-skip"){
+    if(pracIdx+1 < pracOrder.length){ pracIdx++; pracRevealed = false; pracInput = ""; render(); scrollTop(); }
+    else { pracDone = true; render(); scrollTop(); }
+  }
+  else if(act==="prac-grade"){
+    var pitem = PRACTICAL_BY_ID[pracOrder[pracIdx]];
+    if(pitem){
+      var pok = v==="1";
+      recordPractical(pitem, pok);
+      pracSession.n += 1; if(pok) pracSession.c += 1;
+      if(!pok) toast("복습 큐에 넣었어요. 내일 다시 나와요");
+    }
+    if(pracIdx+1 < pracOrder.length){ pracIdx++; pracRevealed = false; pracInput = ""; }
+    else pracDone = true;
+    render(); scrollTop();
+  }
   else if(act==="mem-mode"){ memMode = v; clozeRevealed = {}; clozeAll = false; render(); scrollTop(); }
   else if(act==="mem-subject"){ memSubject = Number(v); cardOrder = null; clozeOrder = null; render(); }
   else if(act==="cloze-blank"){ clozeRevealed[v] = 1; render(); }
@@ -1907,14 +2360,16 @@ document.addEventListener("click", function(ev){
       if(!parsed || typeof parsed.att!=="object") throw new Error("bad");
       state = { att:parsed.att||{}, days:parsed.days||{},
                 mocks:parsed.mocks||[], known:parsed.known||{},
-                bookmarks:parsed.bookmarks||{}, srs:parsed.srs||{}, cloze:parsed.cloze||{} };
+                bookmarks:parsed.bookmarks||{}, srs:parsed.srs||{}, cloze:parsed.cloze||{},
+                practical:(parsed.practical && parsed.practical.att) ? parsed.practical : { att:{}, srs:{} } };
       save(); showImport = false; render();
       toast("기록을 복원했어요");
     }catch(e){ toast("백업 내용을 확인해 주세요"); }
   }
   else if(act==="reset"){ confirmReset = true; render(); }
   else if(act==="reset-yes"){
-    state = { att:{}, days:{}, mocks:[], known:{}, bookmarks:{}, srs:{}, cloze:{} };
+    state = { att:{}, days:{}, mocks:[], known:{}, bookmarks:{}, srs:{}, cloze:{}, practical:{ att:{}, srs:{} } };
+    pracOrder = null; pracReviewOnly = false;
     save(); clearMockProgress(); confirmReset = false; render();
     toast("기록을 초기화했어요");
   }
