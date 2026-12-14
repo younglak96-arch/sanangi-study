@@ -76,9 +76,17 @@ h1,h2,h3,p{margin:0}
 .seg{display:flex;background:var(--surface2);border-radius:.75rem;padding:.25rem;gap:.25rem}
 .seg button{flex:1;border-radius:.5rem;padding:.5rem .25rem;font-size:.875rem;font-weight:700;color:var(--dim)}
 .seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.15)}
-.pick{display:flex;flex-wrap:wrap;gap:.5rem}
-.pick button{border:1px solid var(--border);background:var(--surface);border-radius:999px;padding:.5rem .875rem;font-size:.875rem;font-weight:700}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;align-items:stretch}
+.pick.cols3{grid-template-columns:repeat(3,1fr)}
+.pick button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.125rem;
+  height:100%;min-height:2.875rem;border:1px solid var(--border);background:var(--surface);
+  border-radius:.875rem;padding:.5rem .625rem;font-size:.875rem;font-weight:700;text-align:center;
+  line-height:1.35;word-break:keep-all;overflow-wrap:break-word}
 .pick button.on{background:var(--ink);color:var(--on-ink);border-color:var(--ink)}
+.pick .pick-no{font-weight:800}
+.pick .pick-name{font-size:.75rem;font-weight:600;color:var(--dim)}
+.pick button.on .pick-name{color:inherit;opacity:.75}
+.pick .pick-note{grid-column:1/-1;text-align:right}
 .years{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:.5rem;align-items:stretch}
 .years.mock-pair{grid-template-columns:1fr 1fr}
 .years button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;height:100%;min-height:4.75rem;
@@ -507,7 +515,7 @@ function renderSolve(){
     + '<button data-act="sel-subject" data-v="0" class="'+(selSubject===0?"on":"")+'">전체</button>'
     + SUBJECTS.map(function(s){
         return '<button data-act="sel-subject" data-v="'+s.id+'" class="'+(selSubject===s.id?"on":"")+'">'
-          + s.short+" "+esc(s.tag)+"</button>";
+          + '<span class="pick-no">'+s.short+'</span><span class="pick-name">'+esc(s.tag)+"</span></button>";
       }).join("")
     + "</div>"
     + '<div class="seg" style="margin-bottom:.75rem">'
@@ -515,11 +523,11 @@ function renderSolve(){
         return '<button data-act="sel-kind" data-v="'+k[0]+'" class="'+(selKind===k[0]?"on":"")+'">'+k[1]+"</button>";
       }).join("")
     + "</div>"
-    + '<div class="pick" style="margin-bottom:1rem">'
+    + '<div class="pick cols3" style="margin-bottom:1rem">'
     + [10,20,30].map(function(n){
         return '<button data-act="sel-count" data-v="'+n+'" class="'+(selCount===n?"on":"")+'">'+n+"문항</button>";
       }).join("")
-    + '<span class="small dim" style="align-self:center">이 조건 문제 '+pool.length+"개</span></div>"
+    + '<span class="small dim pick-note">이 조건 문제 '+pool.length+"개</span></div>"
     + '<button class="btn" data-act="start-session"'+(pool.length?"":" disabled")+">"
     + Math.min(selCount,pool.length)+"문항 시작</button>"
     + "</section>"
@@ -818,7 +826,7 @@ function renderMemorize(){
     + '<button data-act="mem-mode" data-v="formulas" class="'+(memMode==="formulas"?"on":"")+'">공식</button>'
     + '<button data-act="mem-mode" data-v="diagrams" class="'+(memMode==="diagrams"?"on":"")+'">도해</button>' 
     + "</div>"
-    + '<div class="pick">'
+    + '<div class="pick cols3">'
     + '<button data-act="mem-subject" data-v="0" class="'+(memSubject===0?"on":"")+'">전체</button>'
     + SUBJECTS.map(function(s){
         return '<button data-act="mem-subject" data-v="'+s.id+'" class="'+(memSubject===s.id?"on":"")+'">'+s.short+"</button>";
@@ -1013,6 +1021,81 @@ var DIAGRAMS = [
     + '<text class="t" x="136" y="128" text-anchor="middle">경고 · 노랑</text><text class="ts" x="136" y="146" text-anchor="middle">위험 경고</text>'
     + '<text class="t" x="224" y="128" text-anchor="middle">지시 · 파랑</text><text class="ts" x="224" y="146" text-anchor="middle">보호구 착용</text>'
     + '<text class="t" x="312" y="128" text-anchor="middle">안내 · 초록</text><text class="ts" x="312" y="146" text-anchor="middle">안내 · 구호</text></svg>' },
+{ s:1, title:"안전보건관리체제 조직도",
+  desc:"사업주를 중심으로 안전보건관리책임자가 사업을 총괄하고, 관리감독자가 현장을 지휘해요. 안전·보건관리자는 보좌와 조언을, 산업안전보건위원회는 심의·의결을 맡습니다.",
+  nums:["관리책임자 = 사업 총괄","관리감독자 = 현장 지휘·감독","안전·보건관리자 = 보좌·조언","위원회 = 심의·의결"],
+  svg:'<svg class="dg" viewBox="0 0 360 202" role="img" aria-label="안전보건관리체제 조직도 그림">'
+    + '<rect class="box" x="135" y="8" width="90" height="32" rx="8"/>'
+    + '<text class="tb" x="180" y="29" text-anchor="middle">사업주</text>'
+    + '<line class="ln" x1="180" y1="40" x2="180" y2="58"/>'
+    + '<rect x="108" y="58" width="144" height="34" rx="8" fill="var(--accent)" stroke="var(--border)"/>'
+    + '<text class="td" x="180" y="80" text-anchor="middle">안전보건관리책임자</text>'
+    + '<line class="ln" x1="180" y1="92" x2="180" y2="110"/>'
+    + '<rect class="box" x="108" y="110" width="144" height="34" rx="8"/>'
+    + '<text class="t" x="180" y="126" text-anchor="middle">관리감독자</text>'
+    + '<text class="ts" x="180" y="140" text-anchor="middle">현장 지휘·감독</text>'
+    + '<line class="ln" x1="180" y1="144" x2="180" y2="160"/>'
+    + '<rect class="box" x="108" y="160" width="144" height="32" rx="8"/>'
+    + '<text class="t" x="180" y="180" text-anchor="middle">근로자</text>'
+    + '<rect class="box" x="6" y="58" width="92" height="52" rx="8"/>'
+    + '<text class="t" x="52" y="80" text-anchor="middle">안전관리자</text>'
+    + '<text class="t" x="52" y="97" text-anchor="middle">보건관리자</text>'
+    + '<line x1="98" y1="84" x2="108" y2="84" stroke="var(--dim)" stroke-width="1.5" stroke-dasharray="4 3"/>'
+    + '<rect class="box" x="6" y="126" width="92" height="44" rx="8"/>'
+    + '<text class="t" x="52" y="146" text-anchor="middle">산업보건의</text>'
+    + '<text class="ts" x="52" y="162" text-anchor="middle">건강관리 조언</text>'
+    + '<rect class="box" x="262" y="58" width="92" height="52" rx="8"/>'
+    + '<text class="t" x="308" y="80" text-anchor="middle">산업안전보건</text>'
+    + '<text class="t" x="308" y="97" text-anchor="middle">위원회</text>'
+    + '<line x1="252" y1="84" x2="262" y2="84" stroke="var(--dim)" stroke-width="1.5" stroke-dasharray="4 3"/>'
+    + '<text class="ts" x="308" y="140" text-anchor="middle">심의·의결</text>'
+    + '<text class="ts" x="52" y="44" text-anchor="middle">보좌·조언</text></svg>' },
+{ s:1, title:"재해조사 절차",
+  desc:"다친 사람을 먼저 구조하고 현장을 보존한 뒤, 사실을 확인해 원인을 분석해요. 책임을 따지는 게 아니라 같은 재해가 반복되지 않게 대책을 세우는 게 목적입니다.",
+  nums:["긴급처리·현장보존 먼저","직접 원인과 간접 원인","대책 실시 후 평가까지"],
+  svg:'<svg class="dg" viewBox="0 0 360 190" role="img" aria-label="재해조사 여섯 단계 흐름 그림">'
+    + '<rect x="8" y="18" width="104" height="52" rx="10" fill="var(--red)"/>'
+    + '<rect class="box" x="128" y="18" width="104" height="52" rx="10"/>'
+    + '<rect class="box" x="248" y="18" width="104" height="52" rx="10"/>'
+    + '<rect class="box" x="248" y="98" width="104" height="52" rx="10"/>'
+    + '<rect class="box" x="128" y="98" width="104" height="52" rx="10"/>'
+    + '<rect class="box" x="8" y="98" width="104" height="52" rx="10"/>'
+    + '<polygon points="114,38 124,44 114,50" fill="var(--dim)"/>'
+    + '<polygon points="234,38 244,44 234,50" fill="var(--dim)"/>'
+    + '<polygon points="294,72 300,82 306,72" fill="var(--dim)"/>'
+    + '<polygon points="246,118 236,124 246,130" fill="var(--dim)"/>'
+    + '<polygon points="126,118 116,124 126,130" fill="var(--dim)"/>'
+    + '<text class="tw" x="60" y="42" text-anchor="middle">① 긴급처리</text>'
+    + '<text class="tw" x="60" y="59" text-anchor="middle" style="font-size:10px">구조·현장보존</text>'
+    + '<text class="t" x="180" y="49" text-anchor="middle">② 사실 확인</text>'
+    + '<text class="t" x="300" y="49" text-anchor="middle">③ 원인 분석</text>'
+    + '<text class="t" x="300" y="129" text-anchor="middle">④ 대책 수립</text>'
+    + '<text class="t" x="180" y="129" text-anchor="middle">⑤ 대책 실시</text>'
+    + '<text class="t" x="60" y="122" text-anchor="middle">⑥ 평가·</text>'
+    + '<text class="t" x="60" y="139" text-anchor="middle">사후관리</text>'
+    + '<text class="ts" x="180" y="176" text-anchor="middle">목적은 책임 추궁이 아니라 재발 방지예요</text></svg>' },
+{ s:1, title:"보호구 종류와 쓰임",
+  desc:"보호구는 위험 요인에 맞는 것을 골라야 효과가 있어요. 작업 전에 파손·오염 여부를 점검하고, 몸에 맞게 착용하는 것까지가 보호입니다.",
+  nums:["머리 안전모","호흡 방진·방독마스크","눈 보안경 · 귀 귀덮개","추락 안전대"],
+  svg:'<svg class="dg" viewBox="0 0 360 168" role="img" aria-label="보호구 여덟 가지 그림">'
+    + '<rect class="box" x="6" y="8" width="82" height="70" rx="10"/><rect class="box" x="94" y="8" width="82" height="70" rx="10"/><rect class="box" x="182" y="8" width="82" height="70" rx="10"/><rect class="box" x="270" y="8" width="82" height="70" rx="10"/>'
+    + '<rect class="box" x="6" y="86" width="82" height="70" rx="10"/><rect class="box" x="94" y="86" width="82" height="70" rx="10"/><rect class="box" x="182" y="86" width="82" height="70" rx="10"/><rect class="box" x="270" y="86" width="82" height="70" rx="10"/>'
+    + '<path d="M29 44 a18 15 0 0 1 36 0 Z" fill="var(--accent)"/><rect x="24" y="44" width="46" height="6" rx="3" fill="var(--accent)"/>'
+    + '<circle cx="122" cy="38" r="10" fill="none" stroke="#2f6fed" stroke-width="3"/><circle cx="148" cy="38" r="10" fill="none" stroke="#2f6fed" stroke-width="3"/><line x1="132" y1="38" x2="138" y2="38" stroke="#2f6fed" stroke-width="3"/>'
+    + '<rect x="204" y="26" width="38" height="26" rx="12" fill="var(--surface)" stroke="var(--dim)" stroke-width="2"/><circle cx="216" cy="39" r="5" fill="var(--dim)"/><circle cx="231" cy="39" r="5" fill="var(--dim)"/>'
+    + '<path d="M292 46 a19 19 0 0 1 38 0" fill="none" stroke="var(--dim)" stroke-width="3"/><rect x="286" y="42" width="12" height="18" rx="5" fill="#e8912d"/><rect x="324" y="42" width="12" height="18" rx="5" fill="#e8912d"/>'
+    + '<rect x="24" y="112" width="46" height="10" rx="5" fill="var(--red)"/><path d="M47 122 v8 a7 7 0 1 1 -7 -7" fill="none" stroke="var(--dim)" stroke-width="3" stroke-linecap="round"/>'
+    + '<path d="M122 108 v22 a10 10 0 0 0 20 0 v-14 l8 -6 a5 5 0 0 0 -6 -8 l-4 4 v-6 a6 6 0 0 0 -12 0 Z" fill="#0e7a55"/>'
+    + '<path d="M206 104 v24 h34 v10 h-44 v-10 h10 Z" fill="var(--dim)"/>'
+    + '<path d="M296 104 l-14 12 10 8 v18 h38 v-18 l10 -8 -14 -12 a16 10 0 0 1 -30 0 Z" fill="#2f6fed"/>'
+    + '<text class="t" x="47" y="69" text-anchor="middle">안전모</text>'
+    + '<text class="t" x="135" y="69" text-anchor="middle">보안경</text>'
+    + '<text class="t" x="223" y="69" text-anchor="middle">마스크</text>'
+    + '<text class="t" x="311" y="69" text-anchor="middle">귀덮개</text>'
+    + '<text class="t" x="47" y="147" text-anchor="middle">안전대</text>'
+    + '<text class="t" x="135" y="147" text-anchor="middle">보호장갑</text>'
+    + '<text class="t" x="223" y="147" text-anchor="middle">안전화</text>'
+    + '<text class="t" x="311" y="147" text-anchor="middle">보호복</text></svg>' },
 { s:2, title:"위험성평가 6단계 절차",
   desc:"요인을 찾고(파악), 얼마나 위험한지 매기고(추정), 허용할 수 있는지 정한 뒤(결정) 대책을 세워요. 최초 실시 후 매년 1회 이상 정기적으로 합니다.",
   nums:["6단계","매년 1회 이상 정기 실시"],
@@ -1048,6 +1131,71 @@ var DIAGRAMS = [
     + '<text class="ts" x="196" y="84">정밀 300 lx</text><rect x="196" y="90" width="105" height="13" rx="4" fill="#e8c832"/>'
     + '<text class="ts" x="196" y="124">보통 150 lx</text><rect x="196" y="130" width="75" height="13" rx="4" fill="#c9b458"/>'
     + '<text class="ts" x="196" y="160">그 밖 75 lx</text><rect x="196" y="166" width="50" height="13" rx="4" fill="var(--dim)"/></svg>' },
+{ s:2, title:"중량물 들기 작업자세",
+  desc:"허리만 굽혀 멀리 있는 물체를 들면 허리에 큰 부담이 가요. 물체를 몸 가까이 두고 무릎을 굽혀 다리 힘으로 드는 게 원칙입니다.",
+  nums:["물체는 몸 가까이","무릎을 굽혀 다리 힘으로","허리를 비틀지 않기","무거우면 둘이·장비로"],
+  svg:'<svg class="dg" viewBox="0 0 360 190" role="img" aria-label="중량물 들기 바른 자세와 나쁜 자세 그림">'
+    + '<line class="ln" x1="10" y1="150" x2="350" y2="150"/>'
+    + '<line class="ln" x1="180" y1="14" x2="180" y2="162"/>'
+    + '<circle cx="70" cy="52" r="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>'
+    + '<path d="M78 62 L104 96 M104 96 L96 150 M104 96 L118 150 M92 80 L128 112" stroke="var(--dim)" stroke-width="4" fill="none" stroke-linecap="round"/>'
+    + '<rect x="122" y="116" width="38" height="34" rx="4" fill="#e8912d"/>'
+    + '<text x="42" y="34" text-anchor="middle" font-size="22" font-weight="800" fill="var(--red)">✕</text>'
+    + '<text class="t" x="90" y="172" text-anchor="middle">허리만 굽혀 멀리 들기</text>'
+    + '<circle cx="252" cy="46" r="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>'
+    + '<path d="M252 58 L248 92 M248 92 L228 118 L230 150 M248 92 L272 114 L274 150 M250 70 L282 104" stroke="var(--dim)" stroke-width="4" fill="none" stroke-linecap="round"/>'
+    + '<rect x="276" y="110" width="38" height="40" rx="4" fill="var(--accent)"/>'
+    + '<text x="216" y="34" text-anchor="middle" font-size="22" font-weight="800" fill="#0e7a55">○</text>'
+    + '<text class="t" x="270" y="172" text-anchor="middle">무릎 굽혀 몸 가까이 들기</text></svg>' },
+{ s:2, title:"온열조건 WBGT",
+  desc:"더운 환경의 부담은 기온만이 아니라 습도와 복사열까지 합쳐 WBGT로 평가해요. 자연습구온도의 비중이 가장 큰 게 핵심입니다.",
+  nums:["옥외 0.7습구+0.2흑구+0.1건구","옥내 0.7습구+0.3흑구","자연습구 비중 최대"],
+  svg:'<svg class="dg" viewBox="0 0 360 190" role="img" aria-label="WBGT 옥외와 옥내 계산 그림">'
+    + '<rect class="box" x="8" y="34" width="166" height="104" rx="10"/>'
+    + '<rect class="box" x="186" y="34" width="166" height="104" rx="10"/>'
+    + '<text class="tb" x="91" y="24" text-anchor="middle">옥외 · 태양복사 있음</text>'
+    + '<text class="tb" x="269" y="24" text-anchor="middle">옥내 · 태양복사 없음</text>'
+    + '<circle cx="52" cy="66" r="17" fill="var(--accent)"/>'
+    + '<path d="M52 40 v-8 M52 100 v-8 M26 66 h-8 M86 66 h-8 M34 48 l-6 -6 M70 48 l6 -6" stroke="#e8912d" stroke-width="3" stroke-linecap="round"/>'
+    + '<circle cx="120" cy="78" r="11" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>'
+    + '<path d="M120 89 v26 M120 98 l-14 10 M120 98 l14 10 M120 115 l-10 18 M120 115 l10 18" stroke="var(--dim)" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    + '<rect x="206" y="52" width="126" height="12" rx="4" fill="var(--dim)"/>'
+    + '<rect x="222" y="64" width="10" height="34" fill="var(--dim)"/><rect x="306" y="64" width="10" height="34" fill="var(--dim)"/>'
+    + '<circle cx="269" cy="102" r="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>'
+    + '<path d="M269 112 v14 M269 118 l-12 8 M269 118 l12 8" stroke="var(--dim)" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    + '<text class="ts" x="91" y="158" text-anchor="middle">0.7 자연습구 + 0.2 흑구</text>'
+    + '<text class="ts" x="91" y="174" text-anchor="middle">+ 0.1 건구</text>'
+    + '<text class="ts" x="269" y="158" text-anchor="middle">0.7 자연습구 + 0.3 흑구</text>'
+    + '<text class="ts" x="269" y="174" text-anchor="middle">건구는 빠짐</text></svg>' },
+{ s:2, title:"위험성 매트릭스",
+  desc:"위험성은 사고가 날 가능성(빈도)과 다쳤을 때의 중대성을 곱해 매겨요. 오른쪽 위 칸일수록 먼저, 더 강하게 개선해야 합니다.",
+  nums:["위험성 = 가능성 × 중대성","오른쪽 위부터 먼저 개선"],
+  svg:'<svg class="dg" viewBox="0 0 360 200" role="img" aria-label="가능성과 중대성 위험성 매트릭스 그림">'
+    + '<rect x="92" y="16" width="76" height="44" rx="6" fill="#e8c832"/>'
+    + '<rect x="172" y="16" width="76" height="44" rx="6" fill="#e8912d"/>'
+    + '<rect x="252" y="16" width="76" height="44" rx="6" fill="var(--red)"/>'
+    + '<rect x="92" y="64" width="76" height="44" rx="6" fill="#7fc97f"/>'
+    + '<rect x="172" y="64" width="76" height="44" rx="6" fill="#e8c832"/>'
+    + '<rect x="252" y="64" width="76" height="44" rx="6" fill="#e8912d"/>'
+    + '<rect x="92" y="112" width="76" height="44" rx="6" fill="#0e7a55"/>'
+    + '<rect x="172" y="112" width="76" height="44" rx="6" fill="#7fc97f"/>'
+    + '<rect x="252" y="112" width="76" height="44" rx="6" fill="#e8c832"/>'
+    + '<text class="td" x="130" y="43" text-anchor="middle">주의</text>'
+    + '<text class="tw" x="210" y="43" text-anchor="middle">개선</text>'
+    + '<text class="tw" x="290" y="43" text-anchor="middle">즉시 개선</text>'
+    + '<text class="td" x="130" y="91" text-anchor="middle">관리</text>'
+    + '<text class="td" x="210" y="91" text-anchor="middle">주의</text>'
+    + '<text class="tw" x="290" y="91" text-anchor="middle">개선</text>'
+    + '<text class="tw" x="130" y="139" text-anchor="middle">허용</text>'
+    + '<text class="td" x="210" y="139" text-anchor="middle">관리</text>'
+    + '<text class="td" x="290" y="139" text-anchor="middle">주의</text>'
+    + '<text class="ts" x="76" y="42" text-anchor="end">중대성 높음</text>'
+    + '<text class="ts" x="76" y="90" text-anchor="end">보통</text>'
+    + '<text class="ts" x="76" y="138" text-anchor="end">낮음</text>'
+    + '<text class="ts" x="130" y="174" text-anchor="middle">가능성 낮음</text>'
+    + '<text class="ts" x="210" y="174" text-anchor="middle">보통</text>'
+    + '<text class="ts" x="290" y="174" text-anchor="middle">높음</text>'
+    + '<text class="t" x="210" y="194" text-anchor="middle">가능성(빈도) →</text></svg>' },
 { s:3, title:"프레스 안전거리와 방호장치",
   desc:"손이 위험점에 닿기 전에 슬라이드가 멈추도록, 방호장치와 위험점 사이에 안전거리를 둬요. 거리 공식의 1.6은 손이 다가가는 속도에서 온 값입니다.",
   nums:["광전자식 S = 1.6 × (Tℓ + Ts) mm","양수조작식 Dm = 1.6 × Tm","방호장치: 양수조작·손쳐내기·게이트가드"],
@@ -1091,6 +1239,85 @@ var DIAGRAMS = [
     + '<text class="t" x="352" y="52" text-anchor="end">권과방지장치</text><text class="ts" x="352" y="67" text-anchor="end">상승 한도를 막음</text>'
     + '<text class="t" x="352" y="138" text-anchor="end">과부하방지</text><text class="ts" x="352" y="153" text-anchor="end">정격하중 초과 차단</text>'
     + '<text class="ts" x="66" y="14" text-anchor="middle">지브</text></svg>' },
+{ s:3, title:"기계 방호장치 종류",
+  desc:"위험점에 손이 닿지 않게 막는 방법이 여러 가지예요. 덮개로 막는 가드 방식, 빛으로 감지하는 방식, 두 손을 다 쓰게 하는 방식이 대표적입니다.",
+  nums:["가드 고정식·인터록","감지 광전자식","조작 양수조작식","손쳐내기·수인식"],
+  svg:'<svg class="dg" viewBox="0 0 360 180" role="img" aria-label="기계 방호장치 여섯 종류 그림">'
+    + '<rect class="box" x="6" y="8" width="110" height="76" rx="10"/><rect class="box" x="125" y="8" width="110" height="76" rx="10"/><rect class="box" x="244" y="8" width="110" height="76" rx="10"/>'
+    + '<rect class="box" x="6" y="92" width="110" height="76" rx="10"/><rect class="box" x="125" y="92" width="110" height="76" rx="10"/><rect class="box" x="244" y="92" width="110" height="76" rx="10"/>'
+    + '<path d="M36 22 v34 M52 22 v34 M68 22 v34 M84 22 v34 M28 32 h64 M28 46 h64" stroke="var(--dim)" stroke-width="3"/>'
+    + '<rect x="158" y="20" width="44" height="38" rx="4" fill="none" stroke="var(--dim)" stroke-width="3"/><circle cx="194" cy="39" r="4" fill="var(--red)"/><path d="M202 30 l14 -8 M202 48 l14 8" stroke="var(--accent)" stroke-width="3"/>'
+    + '<line x1="282" y1="20" x2="282" y2="58" stroke="#2f6fed" stroke-width="2" stroke-dasharray="4 4"/><line x1="300" y1="20" x2="300" y2="58" stroke="#2f6fed" stroke-width="2" stroke-dasharray="4 4"/><line x1="318" y1="20" x2="318" y2="58" stroke="#2f6fed" stroke-width="2" stroke-dasharray="4 4"/><rect x="274" y="14" width="52" height="8" rx="3" fill="#2f6fed"/>'
+    + '<circle cx="38" cy="122" r="12" fill="var(--accent)" stroke="var(--border)"/><circle cx="84" cy="122" r="12" fill="var(--accent)" stroke="var(--border)"/>'
+    + '<path d="M148 128 h44" stroke="var(--dim)" stroke-width="4" stroke-linecap="round"/><polygon points="200,128 186,120 186,136" fill="var(--dim)"/><circle cx="216" cy="128" r="9" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>'
+    + '<path d="M262 108 q34 14 68 0 M262 108 v22 M330 108 v22" stroke="var(--dim)" stroke-width="3" fill="none"/><circle cx="262" cy="140" r="7" fill="none" stroke="var(--dim)" stroke-width="3"/><circle cx="330" cy="140" r="7" fill="none" stroke="var(--dim)" stroke-width="3"/>'
+    + '<text class="t" x="61" y="74" text-anchor="middle">고정식 가드</text>'
+    + '<text class="t" x="180" y="74" text-anchor="middle">인터록 가드</text>'
+    + '<text class="t" x="299" y="74" text-anchor="middle">광전자식</text>'
+    + '<text class="t" x="61" y="158" text-anchor="middle">양수조작식</text>'
+    + '<text class="t" x="180" y="158" text-anchor="middle">손쳐내기식</text>'
+    + '<text class="t" x="299" y="158" text-anchor="middle">수인식</text></svg>' },
+{ s:3, title:"롤러기 급정지장치",
+  desc:"손이나 옷이 롤러에 말려들 때 몸의 어느 부위로든 눌러 즉시 멈출 수 있게, 조작부 높이에 기준이 있어요. 손·복부·무릎 순서로 외우면 됩니다.",
+  nums:["손 조작부 1.8m 이내","복부 조작부 1.1m 이내","무릎 조작부 0.6m 이내"],
+  svg:'<svg class="dg" viewBox="0 0 360 195" role="img" aria-label="롤러기 급정지장치 조작부 높이 그림">'
+    + '<line class="ln" x1="10" y1="168" x2="350" y2="168"/>'
+    + '<circle cx="86" cy="78" r="40" fill="var(--surface)" stroke="var(--dim)" stroke-width="3"/>'
+    + '<circle cx="86" cy="78" r="8" fill="var(--dim)"/>'
+    + '<circle cx="86" cy="150" r="18" fill="var(--surface)" stroke="var(--dim)" stroke-width="3"/>'
+    + '<path d="M10 128 h76" stroke="#e8912d" stroke-width="6"/>'
+    + '<polygon points="92,128 78,120 78,136" fill="#e8912d"/>'
+    + '<text class="ts" x="86" y="28" text-anchor="middle">롤러</text>'
+    + '<text class="ts" x="40" y="114" text-anchor="middle">재료</text>'
+    + '<rect x="176" y="34" width="52" height="14" rx="7" fill="var(--red)"/>'
+    + '<rect x="176" y="92" width="52" height="14" rx="7" fill="#e8912d"/>'
+    + '<rect x="176" y="140" width="52" height="14" rx="7" fill="var(--accent)"/>'
+    + '<line class="ln" x1="240" y1="41" x2="240" y2="168"/>'
+    + '<text class="t" x="250" y="46">손 · 1.8m 이내</text>'
+    + '<text class="t" x="250" y="104">복부 · 1.1m 이내</text>'
+    + '<text class="t" x="250" y="152">무릎 · 0.6m 이내</text>'
+    + '<text class="ts" x="202" y="186" text-anchor="middle">급정지 조작부</text></svg>' },
+{ s:3, title:"연삭기(그라인더) 방호",
+  desc:"숫돌이 깨져 튀는 것과 손이 닿는 것을 덮개로 막아요. 워크레스트와 조정편의 간격은 둘 다 3mm 이하로 유지해야 합니다.",
+  nums:["워크레스트 간격 3mm 이하","조정편 간격 3mm 이하","덮개 노출각도 125° 이하","숫돌 교체 후 3분 이상 시운전"],
+  svg:'<svg class="dg" viewBox="0 0 360 195" role="img" aria-label="연삭기 숫돌 덮개와 간격 그림">'
+    + '<circle cx="150" cy="92" r="58" fill="var(--surface)" stroke="var(--dim)" stroke-width="3"/>'
+    + '<circle cx="150" cy="92" r="14" fill="var(--dim)"/>'
+    + '<path d="M98 122 A58 58 0 1 1 202 122 L188 104 A40 40 0 1 0 112 104 Z" fill="var(--accent)" stroke="var(--border)"/>'
+    + '<text class="t" x="150" y="24" text-anchor="middle">덮개</text>'
+    + '<text class="ts" x="150" y="96" text-anchor="middle">숫돌</text>'
+    + '<rect x="196" y="118" width="66" height="12" rx="3" fill="var(--dim)"/>'
+    + '<rect x="216" y="130" width="12" height="38" fill="var(--dim)"/>'
+    + '<text class="t" x="262" y="112">워크레스트</text>'
+    + '<text class="ts" x="262" y="128">간격 3mm 이하</text>'
+    + '<path d="M206 138 l16 14 M222 138 l-16 14" stroke="#e8912d" stroke-width="3" stroke-linecap="round"/>'
+    + '<rect x="52" y="150" width="70" height="12" rx="3" fill="var(--dim)"/>'
+    + '<text class="t" x="14" y="140">조정편</text>'
+    + '<text class="ts" x="14" y="182">간격 3mm 이하</text>'
+    + '<text class="ts" x="292" y="168" text-anchor="middle">노출각도</text>'
+    + '<text class="tb" x="292" y="186" text-anchor="middle">125° 이하</text></svg>' },
+{ s:3, title:"지게차 안전",
+  desc:"지게차 사고는 전도와 화물 낙하가 많아요. 하중을 포크 안쪽에 싣고, 주행할 때는 포크를 살짝 들어 올린 상태로 천천히 움직입니다.",
+  nums:["주행 시 포크 지면 위 10~20cm","하중은 포크 안쪽으로","좌석안전띠 착용","포크에 사람 올리지 않기"],
+  svg:'<svg class="dg" viewBox="0 0 360 195" role="img" aria-label="지게차 구조와 안전 그림">'
+    + '<line class="ln" x1="10" y1="166" x2="350" y2="166"/>'
+    + '<rect class="box" x="52" y="104" width="118" height="42" rx="10"/>'
+    + '<path d="M74 104 V58 h72 v46" fill="none" stroke="var(--dim)" stroke-width="4"/>'
+    + '<rect x="66" y="50" width="88" height="10" rx="4" fill="var(--dim)"/>'
+    + '<text class="ts" x="110" y="42" text-anchor="middle">헤드가드</text>'
+    + '<circle cx="104" cy="82" r="10" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>'
+    + '<path d="M104 92 v14 M104 100 l20 8" stroke="var(--dim)" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    + '<circle cx="82" cy="152" r="17" fill="var(--text)"/><circle cx="82" cy="152" r="7" fill="var(--surface)"/>'
+    + '<circle cx="150" cy="156" r="13" fill="var(--text)"/><circle cx="150" cy="156" r="5" fill="var(--surface)"/>'
+    + '<rect x="188" y="42" width="10" height="116" fill="var(--dim)"/>'
+    + '<rect x="204" y="42" width="8" height="116" fill="var(--dim)"/>'
+    + '<text class="ts" x="200" y="34" text-anchor="middle">마스트·백레스트</text>'
+    + '<rect x="212" y="140" width="104" height="9" rx="3" fill="var(--dim)"/>'
+    + '<rect x="222" y="92" width="82" height="48" rx="4" fill="var(--accent)" stroke="var(--border)"/>'
+    + '<text class="td" x="263" y="120" text-anchor="middle">화물</text>'
+    + '<line class="ln" x1="330" y1="149" x2="330" y2="166"/>'
+    + '<text class="ts" x="330" y="186" text-anchor="middle">포크 10~20cm</text>'
+    + '<text class="ts" x="104" y="186" text-anchor="middle">좌석안전띠 착용</text></svg>' },
 { s:4, title:"접지와 누전차단기",
   desc:"누설전류가 생기면 영상변류기(ZCT)가 감지해 0.03초 안에 끊고, 접지는 고장전류를 땅으로 흘려 감전 전압을 낮춰요.",
   nums:["누전차단기 30mA 이하 · 0.03초 이내","접지저항 1종 10Ω · 2종 4Ω","3종 100Ω · 특별3종 10Ω"],
@@ -1155,6 +1382,74 @@ var DIAGRAMS = [
     + '<text class="t" x="190" y="140" text-anchor="middle">공기정화장치</text>'
     + '<text class="t" x="278" y="140" text-anchor="middle">송풍기</text>'
     + '<text class="ts" x="330" y="66" text-anchor="middle">배기</text></svg>' },
+{ s:4, title:"감전 전류와 인체 영향",
+  desc:"감전의 위험은 전압보다 몸을 흐르는 전류 크기로 정해져요. 전류가 심장을 지나는 손에서 손으로의 경로가 가장 위험합니다.",
+  nums:["1mA 찌릿하게 느낌","10mA 손을 떼기 어려움","50mA 이상 심장 위험","손-손 경로가 가장 위험"],
+  svg:'<svg class="dg" viewBox="0 0 360 195" role="img" aria-label="감전 전류 크기와 인체 영향 그림">'
+    + '<circle cx="96" cy="42" r="15" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>'
+    + '<path d="M96 57 v52 M96 72 L52 96 M96 72 L140 96 M96 109 L72 158 M96 109 L120 158" stroke="var(--dim)" stroke-width="4" fill="none" stroke-linecap="round"/>'
+    + '<path d="M52 96 L84 84 L76 98 L108 84" stroke="var(--red)" stroke-width="3" fill="none" stroke-linejoin="round"/>'
+    + '<circle cx="96" cy="82" r="9" fill="var(--red)"/>'
+    + '<text class="ts" x="96" y="182" text-anchor="middle">전류가 심장을 지나는 경로</text>'
+    + '<text class="t" x="176" y="44">1mA</text><rect x="176" y="52" width="42" height="14" rx="4" fill="#7fc97f"/><text class="ts" x="226" y="64">찌릿하게 느낌</text>'
+    + '<text class="t" x="176" y="92">10mA</text><rect x="176" y="100" width="92" height="14" rx="4" fill="#e8912d"/><text class="ts" x="176" y="130">손을 떼기 어려움</text>'
+    + '<text class="t" x="176" y="152">50mA 이상</text><rect x="176" y="160" width="150" height="14" rx="4" fill="var(--red)"/><text class="ts" x="176" y="190">심실세동 등 생명 위험</text></svg>' },
+{ s:4, title:"화재의 삼각형과 소화",
+  desc:"불은 연료·산소·점화원이 모두 있어야 붙어요. 셋 중 하나만 없애도 불이 꺼지므로, 소화 방법은 이 셋을 끊는 방법입니다.",
+  nums:["연료 제거","산소 차단 = 질식","온도 낮추기 = 냉각","연쇄반응 억제"],
+  svg:'<svg class="dg" viewBox="0 0 360 200" role="img" aria-label="화재 삼각형과 소화 방법 그림">'
+    + '<polygon points="180,26 96,140 264,140" fill="none" stroke="var(--dim)" stroke-width="3" stroke-linejoin="round"/>'
+    + '<circle cx="180" cy="26" r="27" fill="var(--red)"/>'
+    + '<circle cx="96" cy="140" r="27" fill="#e8912d"/>'
+    + '<circle cx="264" cy="140" r="27" fill="#2f6fed"/>'
+    + '<text class="tw" x="180" y="32" text-anchor="middle">점화원</text>'
+    + '<text class="tw" x="96" y="146" text-anchor="middle">연료</text>'
+    + '<text class="tw" x="264" y="146" text-anchor="middle">산소</text>'
+    + '<path d="M180 66 q16 20 8 34 q-4 8 -8 10 q-4 -2 -8 -10 q-8 -14 8 -34 Z" fill="var(--accent)"/>'
+    + '<rect class="box" x="18" y="162" width="100" height="30" rx="8"/>'
+    + '<rect class="box" x="130" y="162" width="100" height="30" rx="8"/>'
+    + '<rect class="box" x="242" y="162" width="100" height="30" rx="8"/>'
+    + '<text class="t" x="68" y="182" text-anchor="middle">제거</text>'
+    + '<text class="t" x="180" y="182" text-anchor="middle">질식</text>'
+    + '<text class="t" x="292" y="182" text-anchor="middle">냉각</text></svg>' },
+{ s:4, title:"화학물질 그림문자와 MSDS",
+  desc:"화학물질 용기의 빨간 마름모 그림문자는 위험의 종류를 한눈에 알려줘요. 자세한 유해성과 취급법은 물질안전보건자료(MSDS) 16개 항목에서 확인합니다.",
+  nums:["그림문자 9종","MSDS 16개 항목","경고표지 명칭·유해성·예방조치"],
+  svg:'<svg class="dg" viewBox="0 0 360 195" role="img" aria-label="화학물질 그림문자와 MSDS 그림">'
+    + '<rect x="28" y="28" width="56" height="56" rx="6" transform="rotate(45 56 56)" fill="var(--surface)" stroke="var(--red)" stroke-width="5"/>'
+    + '<rect x="118" y="28" width="56" height="56" rx="6" transform="rotate(45 146 56)" fill="var(--surface)" stroke="var(--red)" stroke-width="5"/>'
+    + '<rect x="208" y="28" width="56" height="56" rx="6" transform="rotate(45 236 56)" fill="var(--surface)" stroke="var(--red)" stroke-width="5"/>'
+    + '<rect x="298" y="28" width="56" height="56" rx="6" transform="rotate(45 326 56)" fill="var(--surface)" stroke="var(--red)" stroke-width="5"/>'
+    + '<path d="M56 38 q12 14 6 24 q-3 6 -6 7 q-3 -1 -6 -7 q-6 -10 6 -24 Z" fill="var(--red)"/>'
+    + '<path d="M146 36 l5 12 13 -4 -8 11 12 6 -13 3 4 13 -13 -8 -13 8 4 -13 -13 -3 12 -6 -8 -11 13 4 Z" fill="var(--red)"/>'
+    + '<path d="M228 40 h16 M232 40 v14 l-8 18 h24 l-8 -18 V40" fill="none" stroke="var(--text)" stroke-width="3" stroke-linejoin="round"/><circle cx="236" cy="66" r="3" fill="var(--text)"/>'
+    + '<rect x="316" y="40" width="20" height="34" rx="9" fill="var(--text)"/><rect x="322" y="32" width="8" height="10" fill="var(--text)"/>'
+    + '<text class="t" x="56" y="116" text-anchor="middle">인화성</text>'
+    + '<text class="t" x="146" y="116" text-anchor="middle">폭발성</text>'
+    + '<text class="t" x="236" y="116" text-anchor="middle">부식성</text>'
+    + '<text class="t" x="326" y="116" text-anchor="middle">고압가스</text>'
+    + '<rect x="60" y="132" width="240" height="46" rx="10" fill="var(--accent)" stroke="var(--border)"/>'
+    + '<text class="td" x="180" y="152" text-anchor="middle">MSDS 물질안전보건자료</text>'
+    + '<text class="td" x="180" y="170" text-anchor="middle" style="font-size:11px">16개 항목 · 작업 전 확인</text></svg>' },
+{ s:4, title:"밀폐공간 작업 안전",
+  desc:"탱크·맨홀처럼 공기가 잘 통하지 않는 곳은 산소 부족과 유해가스가 숨어 있어요. 들어가기 전 측정과 환기, 밖에서 지켜보는 감시인이 필수입니다.",
+  nums:["산소 18% 이상 23.5% 미만","황화수소 10ppm 미만","일산화탄소 30ppm 미만","가연성가스 폭발하한 10% 미만"],
+  svg:'<svg class="dg" viewBox="0 0 360 195" role="img" aria-label="밀폐공간 측정과 환기 그림">'
+    + '<rect class="box" x="96" y="52" width="180" height="118" rx="14"/>'
+    + '<rect x="150" y="36" width="72" height="18" rx="6" fill="var(--dim)"/>'
+    + '<text class="ts" x="186" y="26" text-anchor="middle">출입구</text>'
+    + '<circle cx="186" cy="104" r="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>'
+    + '<path d="M186 116 v26 M186 126 l-16 10 M186 126 l16 10 M186 142 l-11 22 M186 142 l11 22" stroke="var(--dim)" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    + '<circle cx="132" cy="140" r="4" fill="#e8912d"/><circle cx="240" cy="132" r="4" fill="#e8912d"/><circle cx="228" cy="84" r="4" fill="#e8912d"/><circle cx="140" cy="82" r="4" fill="#e8912d"/>'
+    + '<path d="M52 70 q34 6 52 30" fill="none" stroke="#2f6fed" stroke-width="7" stroke-linecap="round"/>'
+    + '<circle cx="40" cy="66" r="22" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>'
+    + '<path d="M40 66 L40 50 M40 66 L54 74 M40 66 L26 74" stroke="var(--dim)" stroke-width="3" stroke-linecap="round"/>'
+    + '<text class="t" x="40" y="106" text-anchor="middle">환기</text>'
+    + '<circle cx="320" cy="92" r="12" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>'
+    + '<path d="M320 104 v34 M320 116 l-14 10 M320 116 l14 10 M320 138 l-10 28 M320 138 l10 28" stroke="var(--dim)" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    + '<rect x="292" y="116" width="20" height="26" rx="4" fill="var(--accent)" stroke="var(--border)"/>'
+    + '<text class="t" x="320" y="186" text-anchor="middle">감시인·측정</text>'
+    + '<text class="ts" x="186" y="188" text-anchor="middle">작업 전·중 공기 측정</text></svg>' },
 { s:5, title:"비계와 추락 방지",
   desc:"작업발판은 폭 40cm 이상, 안전난간은 상부 90cm 이상에 중간 난간대와 발끝막이판까지 갖춰야 해요. 벽이음으로 건물에 묶어 흔들림을 막습니다.",
   nums:["작업발판 폭 40cm 이상","상부 난간 90cm 이상","발끝막이판 10cm 이상","난간 하중 100kg 이상"],
@@ -1199,7 +1494,68 @@ var DIAGRAMS = [
     + '<text class="t" x="60" y="140" text-anchor="middle">점토</text><text class="ts" x="60" y="156" text-anchor="middle">1 : 0.5~1</text>'
     + '<text class="t" x="180" y="140" text-anchor="middle">보통 흙</text><text class="ts" x="180" y="156" text-anchor="middle">1 : 1</text>'
     + '<text class="t" x="300" y="140" text-anchor="middle">모래</text><text class="ts" x="300" y="156" text-anchor="middle">1 : 1.5</text>'
-    + '<text class="ts" x="180" y="28" text-anchor="middle">잘 무너지는 흙일수록 완만하게</text></svg>' }
+    + '<text class="ts" x="180" y="28" text-anchor="middle">잘 무너지는 흙일수록 완만하게</text></svg>' },
+{ s:5, title:"거푸집과 동바리",
+  desc:"굳지 않은 콘크리트의 무게를 동바리가 받치고 있어요. 수평연결재와 가새로 흔들림을 잡고, 받침목으로 땅에 파묻히는 것을 막습니다.",
+  nums:["수평연결재 높이 2m 이내마다","파이프서포트 3개 이상 연결 금지","받침목·깔판으로 침하 방지","강도 확인 후 해체"],
+  svg:'<svg class="dg" viewBox="0 0 360 200" role="img" aria-label="거푸집 동바리 구조 그림">'
+    + '<rect x="30" y="30" width="300" height="26" rx="4" fill="var(--dim)"/>'
+    + '<text class="tw" x="180" y="48" text-anchor="middle">콘크리트 슬래브 · 거푸집</text>'
+    + '<line class="ln" x1="10" y1="172" x2="350" y2="172"/>'
+    + '<line x1="80" y1="56" x2="80" y2="164" stroke="var(--text)" stroke-width="5"/>'
+    + '<line x1="180" y1="56" x2="180" y2="164" stroke="var(--text)" stroke-width="5"/>'
+    + '<line x1="280" y1="56" x2="280" y2="164" stroke="var(--text)" stroke-width="5"/>'
+    + '<line x1="60" y1="104" x2="300" y2="104" stroke="#2f6fed" stroke-width="3"/>'
+    + '<line x1="80" y1="164" x2="180" y2="104" stroke="#e8912d" stroke-width="3"/>'
+    + '<line x1="180" y1="164" x2="280" y2="104" stroke="#e8912d" stroke-width="3"/>'
+    + '<rect x="56" y="164" width="48" height="8" fill="var(--accent)"/>'
+    + '<rect x="156" y="164" width="48" height="8" fill="var(--accent)"/>'
+    + '<rect x="256" y="164" width="48" height="8" fill="var(--accent)"/>'
+    + '<text class="t" x="116" y="84" text-anchor="middle">동바리</text>'
+    + '<text class="t" x="236" y="96" text-anchor="middle">수평연결재</text>'
+    + '<text class="t" x="130" y="146" text-anchor="middle">가새</text>'
+    + '<text class="ts" x="80" y="190" text-anchor="middle">받침목</text>'
+    + '<text class="ts" x="262" y="190" text-anchor="middle">침하 방지</text></svg>' },
+{ s:5, title:"추락방호망과 안전대",
+  desc:"난간을 설치하기 어려운 곳에서는 추락방호망을 치거나 안전대를 걸어요. 방망은 작업면 아래 10m 이내에, 건물에서 3m 이상 내밀어 설치합니다.",
+  nums:["방망 작업면 아래 10m 이내","내민길이 3m 이상","안전대는 부착설비에 체결","난간 → 방망 → 안전대 순"],
+  svg:'<svg class="dg" viewBox="0 0 360 200" role="img" aria-label="추락방호망과 안전대 그림">'
+    + '<rect x="16" y="30" width="86" height="150" fill="var(--surface)" stroke="var(--border)"/>'
+    + '<text class="ts" x="59" y="112" text-anchor="middle">건물</text>'
+    + '<rect x="16" y="30" width="150" height="12" fill="var(--dim)"/>'
+    + '<text class="ts" x="130" y="24" text-anchor="middle">작업면</text>'
+    + '<circle cx="140" cy="62" r="11" fill="var(--surface)" stroke="var(--border)" stroke-width="1.5"/>'
+    + '<path d="M140 73 v24 M140 82 l-16 10 M140 82 l18 8 M140 97 l-11 24 M140 97 l12 24" stroke="var(--dim)" stroke-width="3" fill="none" stroke-linecap="round"/>'
+    + '<path d="M140 80 L104 42" stroke="var(--red)" stroke-width="3"/>'
+    + '<circle cx="104" cy="42" r="5" fill="var(--red)"/>'
+    + '<text class="t" x="196" y="66">안전대·죔줄</text>'
+    + '<path d="M102 150 Q196 178 290 150" fill="none" stroke="#0e7a55" stroke-width="3"/>'
+    + '<path d="M102 150 L140 162 M140 162 L180 168 M180 168 L220 168 M220 168 L256 160 M256 160 L290 150 M120 156 L196 150 M196 150 L272 156" stroke="#0e7a55" stroke-width="1.5" fill="none"/>'
+    + '<line x1="102" y1="138" x2="102" y2="150" stroke="var(--dim)" stroke-width="2"/>'
+    + '<line x1="290" y1="138" x2="290" y2="150" stroke="var(--dim)" stroke-width="2"/>'
+    + '<text class="t" x="196" y="136" text-anchor="middle">추락방호망</text>'
+    + '<text class="ts" x="196" y="192" text-anchor="middle">작업면 아래 10m 이내 · 내민길이 3m 이상</text></svg>' },
+{ s:5, title:"타워크레인 안전",
+  desc:"타워크레인은 바람에 약해요. 순간풍속이 기준을 넘으면 설치·해체와 운전을 각각 멈춰야 하고, 정격하중을 넘는 화물은 들 수 없습니다.",
+  nums:["풍속 10m/s 초과 설치·해체 중지","풍속 15m/s 초과 운전 중지","정격하중 초과 금지","신호수 신호에 따라 운전"],
+  svg:'<svg class="dg" viewBox="0 0 360 200" role="img" aria-label="타워크레인 구조 그림">'
+    + '<line class="ln" x1="10" y1="182" x2="350" y2="182"/>'
+    + '<rect class="box" x="128" y="52" width="26" height="130"/>'
+    + '<path d="M128 72 h26 M128 96 h26 M128 120 h26 M128 144 h26 M128 168 h26 M128 52 l26 24 M154 52 l-26 24 M128 96 l26 24 M154 96 l-26 24 M128 140 l26 24 M154 140 l-26 24" stroke="var(--dim)" stroke-width="1.5" fill="none"/>'
+    + '<polygon points="141,18 128,52 154,52" fill="var(--dim)"/>'
+    + '<line x1="141" y1="22" x2="330" y2="52" stroke="var(--dim)" stroke-width="2"/>'
+    + '<line x1="141" y1="22" x2="46" y2="52" stroke="var(--dim)" stroke-width="2"/>'
+    + '<rect x="44" y="46" width="286" height="10" fill="var(--dim)"/>'
+    + '<rect x="44" y="56" width="34" height="34" rx="3" fill="var(--text)"/>'
+    + '<text class="ts" x="61" y="106" text-anchor="middle">평형추</text>'
+    + '<rect x="258" y="56" width="22" height="12" rx="3" fill="var(--dim)"/>'
+    + '<line x1="269" y1="68" x2="269" y2="118" stroke="var(--text)" stroke-width="2"/>'
+    + '<rect x="238" y="122" width="62" height="38" rx="4" fill="var(--accent)" stroke="var(--border)"/>'
+    + '<text class="td" x="269" y="146" text-anchor="middle">화물</text>'
+    + '<text class="ts" x="250" y="38" text-anchor="middle">지브</text>'
+    + '<text class="ts" x="141" y="196" text-anchor="middle">마스트</text>'
+    + '<path d="M16 128 h34 M24 142 h26" stroke="#2f6fed" stroke-width="3" stroke-linecap="round"/>'
+    + '<text class="ts" x="40" y="120" text-anchor="middle">바람</text></svg>' }
 ];
 function renderDiagrams(head){
   var list = DIAGRAMS.filter(function(d){ return memSubject===0 || d.s===memSubject; });
